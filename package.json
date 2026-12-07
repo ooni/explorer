@@ -20,6 +20,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.13.23",
     "axios": "^1.20.0",
+    "botid": "^1.5.14",
     "buffer-from": "^1.1.2",
     "country-util": "^0.2.0",
     "date-fns": "^4.1.0",

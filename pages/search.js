@@ -13,6 +13,7 @@ import FilterSidebar, {
   queryToFilterMap,
 } from 'components/search/FilterSidebar'
 import ResultsList from 'components/search/ResultsList'
+import { useBotVerification } from 'hooks/useBotVerification'
 
 const Loader = dynamic(() => import('components/search/Loader'), {
   ssr: false,
@@ -139,6 +140,21 @@ const NoResults = () => (
   </div>
 )
 
+// Shown instead of results when the bot check refuses the visitor
+const Blocked = () => (
+  <div
+    className="flex items-center px-2 md:px-32 py-6 justify-center flex-wrap flex-col"
+    data-testid="search-blocked"
+  >
+    <h2 className="text-blue-500">
+      <FormattedMessage id="Search.Blocked.Heading" />
+    </h2>
+    <div className="text-center">
+      <FormattedMarkdown id="Search.Blocked.Description" />
+    </div>
+  </div>
+)
+
 const requiredParams = ['since', 'until']
 
 const Search = () => {
@@ -169,12 +185,17 @@ const Search = () => {
     }
   }, [router.isReady])
 
+  // Measurements are only requested once the visitor has passed the bot check
+  const botStatus = useBotVerification()
+  const isVerifying = botStatus === 'pending'
+  const isBlocked = botStatus === 'blocked'
+
   const {
     data: searchData,
     error: swrError,
     isLoading,
   } = useSWR(
-    Object.keys(query).length > 0 ? query : null,
+    botStatus === 'allowed' && Object.keys(query).length > 0 ? query : null,
     measurementsFetcher,
     {
       revalidateOnFocus: false,
@@ -246,15 +267,18 @@ const Search = () => {
             <FilterSidebar />
           </div>
           <div className="w-full md:w-3/4 px-2">
+            {isBlocked && <Blocked />}
             {error && <ErrorBox error={error} />}
-            {isLoading && (
+            {(isLoading || isVerifying) && (
               <div className="my-8">
                 <Loader />
               </div>
             )}
-            {!error && !isLoading && accumulatedResults.length === 0 && (
-              <NoResults />
-            )}
+            {!isBlocked &&
+              !isVerifying &&
+              !error &&
+              !isLoading &&
+              accumulatedResults.length === 0 && <NoResults />}
             {!error && !isLoading && accumulatedResults.length > 0 && (
               <>
                 <div className="my-8">

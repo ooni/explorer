@@ -3,6 +3,8 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { initBotId } from "botid/client/core";
+import { botIdProtectedRoutes } from "./lib/botid";
 
 Sentry.init({
   enabled: process.env.NODE_ENV === 'production',
@@ -17,5 +19,17 @@ Sentry.init({
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
   sendDefaultPii: true,
 });
+
+// Vercel BotID: attaches bot-detection headers to requests for the routes
+// listed in lib/botid.ts. It is a no-op under `next dev`. It is also skipped in
+// e2e runs, where the challenge script (served by Vercel) is unavailable and
+// requests to protected routes would fail.
+if (!process.env.NEXT_PUBLIC_IS_TEST_ENV) {
+  try {
+    initBotId({ protect: botIdProtectedRoutes });
+  } catch (e) {
+    console.error("Failed to initialise BotID", e);
+  }
+}
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
