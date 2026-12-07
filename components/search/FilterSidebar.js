@@ -12,11 +12,11 @@ import { useIntl } from 'react-intl'
 
 import { TestNameOptions } from 'components/TestNameOptions'
 import { categoryCodes } from 'components/utils/categoryCodes'
+import countries from 'data/countries.json'
+import { useRouter } from 'next/router'
 import dayjs from 'services/dayjs'
 import { getLocalisedRegionName } from 'utils/i18nCountries'
 import DateRangePicker from '../DateRangePicker'
-import countries from 'data/countries.json'
-import { useRouter } from 'next/router'
 
 const CategoryOptions = () => {
   const intl = useIntl()
@@ -501,7 +501,7 @@ const FilterSidebar = () => {
           />
         )}
       />
-      <button className="btn btn-primary mt-8" type="submit">
+      <button className="btn btn-primary my-8" type="submit">
         {intl.formatMessage({ id: 'Search.Sidebar.Button.FilterResults' })}
       </button>
     </form>

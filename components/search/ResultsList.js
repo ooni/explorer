@@ -4,6 +4,7 @@ import { defineMessages, useIntl } from 'react-intl'
 import dayjs from 'services/dayjs'
 import url from 'url'
 
+import { testNames } from 'components/test-info'
 import Flag from '../Flag'
 import {
   colorAnomaly,
@@ -11,7 +12,6 @@ import {
   colorError,
   colorNormal,
 } from '../colors'
-import { testNames } from 'components/test-info'
 
 const testsWithStates = [
   'web_connectivity',
@@ -332,14 +332,15 @@ const ResultItem = ({
               </div>
             </div>
 
-            <div className="md:w-2/5">
-              <div className="flex justify-between items-center">
-                {input && (
-                  <div className="text-gray-500" title={input}>
-                    {inputLabel}
-                  </div>
-                )}
-                <div className="mr-4">{tag}</div>
+            <div className="w-full md:w-2/5">
+              <div className="flex items-center gap-2">
+                <div
+                  className="flex-1 min-w-0 break-words text-gray-500"
+                  title={input}
+                >
+                  {inputLabel}
+                </div>
+                <div className="shrink-0 mr-4">{tag}</div>
               </div>
             </div>
           </div>

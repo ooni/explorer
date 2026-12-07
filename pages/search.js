@@ -1,12 +1,12 @@
 import axios from 'axios'
+import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import PropTypes from 'prop-types'
 import { useEffect, useRef, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
-import useSWR from 'swr'
 import dayjs from 'services/dayjs'
-import dynamic from 'next/dynamic'
+import useSWR from 'swr'
 
 import FormattedMarkdown from 'components/FormattedMarkdown'
 import FilterSidebar, {
@@ -261,7 +261,7 @@ const Search = () => {
                   <ResultsList results={accumulatedResults} />
                 </div>
                 {nextURL && (
-                  <div className="flex items-center justify-center">
+                  <div className="flex items-center justify-center mb-18">
                     <button
                       type="button"
                       className="btn btn-primary"
