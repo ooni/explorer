@@ -128,3 +128,53 @@ test.describe('Search Page Tests', () => {
     await expect(page.getByTestId('domain-filter')).toBeVisible()
   })
 })
+
+// The page asks /api/verify whether the visitor is a bot before it requests
+// measurements. These tests stub that route to cover the outcomes that the
+// local server never produces.
+test.describe('Search Page Bot Verification', () => {
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
+  test('does not load results when the bot check refuses the visitor', async ({
+    page,
+  }) => {
+    const measurementRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/measurements')) {
+        measurementRequests.push(request.url())
+      }
+    })
+
+    await mockApi(page, '**/api.ooni.org/**', 'search')
+    await page.route('**/api/verify', (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ verdict: 'bot' }),
+      }),
+    )
+
+    await page.goto(searchPath)
+
+    await expect(page.getByTestId('search-blocked')).toBeVisible()
+    await expect(page.getByTestId('results-list')).toHaveCount(0)
+    await page.waitForLoadState('networkidle')
+    expect(measurementRequests).toEqual([])
+  })
+
+  test('loads results when the bot check itself fails', async ({ page }) => {
+    await mockApi(page, '**/api.ooni.org/**', 'search')
+    await page.route('**/api/verify', (route) =>
+      route.fulfill({ status: 500, body: 'Internal Server Error' }),
+    )
+
+    await page.goto(searchPath)
+
+    await expect(
+      page.getByTestId('results-list').getByRole('link'),
+    ).toHaveCount(50)
+    await expect(page.getByTestId('search-blocked')).toHaveCount(0)
+  })
+})
