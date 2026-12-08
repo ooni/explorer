@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { useRouter } from 'next/router'
 import type { ReactNode } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import dayjs from 'services/dayjs'
@@ -130,6 +130,9 @@ const ResultItem = ({
   failure,
 }: Measurement) => {
   const intl = useIntl()
+  const { locale, defaultLocale } = useRouter()
+  // Same prefix `next/link` adds, so the measurement opens in the current language
+  const localePrefix = locale && locale !== defaultLocale ? `/${locale}` : ''
   const pathMaxLen = 10
   let inputLabel: ReactNode = input
   if (input) {
@@ -172,7 +175,8 @@ const ResultItem = ({
       ?.name || test_name
 
   return (
-    <Link href={`/m/${measurement_uid}`} prefetch={false}>
+    // A plain anchor: `next/link` prefetches on hover even with `prefetch={false}`
+    <a href={`${localePrefix}/m/${measurement_uid}`}>
       <div className="flex flex-wrap items-stretch text-gray-700 bg-white hover:bg-gray-50 border-b border-gray-400">
         <div className="w-1 mr-4">
           <div
@@ -216,7 +220,7 @@ const ResultItem = ({
           </div>
         </div>
       </div>
-    </Link>
+    </a>
   )
 }
 
