@@ -6,17 +6,38 @@ import {
   RadioGroup,
   Select,
 } from 'ooni-components'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ParsedUrlQuery, ParsedUrlQueryInput } from 'node:querystring'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { DateRange } from 'react-day-picker'
 import { Controller, useForm } from 'react-hook-form'
 import { useIntl } from 'react-intl'
 
 import { TestNameOptions } from 'components/TestNameOptions'
 import { categoryCodes } from 'components/utils/categoryCodes'
+import countries from 'data/countries.json'
+import { useRouter } from 'next/router'
 import dayjs from 'services/dayjs'
 import { getLocalisedRegionName } from 'utils/i18nCountries'
 import DateRangePicker from '../DateRangePicker'
-import countries from 'data/countries.json'
-import { useRouter } from 'next/router'
+
+interface FilterValues {
+  domainFilter: string
+  inputFilter: string
+  ooniRunLinkId: string
+  categoryFilter: string
+  onlyFilter: string
+  testNameFilter: string
+  countryFilter: string
+  asnFilter: string
+  sinceFilter: string
+  untilFilter: string
+  hideFailed: boolean
+}
+
+// Sorted by English name, on a copy so the shared list is left untouched
+const sortedCategoryCodes = [...categoryCodes].sort((a, b) =>
+  a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0,
+)
 
 const CategoryOptions = () => {
   const intl = useIntl()
@@ -25,19 +46,19 @@ const CategoryOptions = () => {
       <option value="">
         {intl.formatMessage({ id: 'Search.Sidebar.Categories.All' })}
       </option>
-      {categoryCodes
-        .sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0))
-        .map(([code]) => (
-          <option key={code} value={code}>
-            {intl.formatMessage({ id: `CategoryCode.${code}.Name` })}
-          </option>
-        ))}
+      {sortedCategoryCodes.map(([code]) => (
+        <option key={code} value={code}>
+          {intl.formatMessage({ id: `CategoryCode.${code}.Name` })}
+        </option>
+      ))}
     </>
   )
 }
 
+// Which filters apply to which test. 'XX' is the "any test" option, for which
+// every filter is shown.
 const testsWithValidDomain = [
-  'XX', // We show the field by default (state initialized to 'XX')
+  'XX',
   'web_connectivity',
   'http_requests',
   'dns_consistency',
@@ -45,7 +66,7 @@ const testsWithValidDomain = [
 ]
 
 const testsWithAnomalyStatus = [
-  'XX', // If 'Any' is selected, we still show the filter
+  'XX',
   'web_connectivity',
   'telegram',
   'facebook_messenger',
@@ -60,11 +81,6 @@ const testsWithAnomalyStatus = [
 
 const testsWithConfirmedStatus = ['XX', 'web_connectivity']
 
-function isValidFilterForTestname(testName = 'XX', arrayWithMapping) {
-  // Should domain filter be shown for `testsWithValidDomain`?
-  return arrayWithMapping.includes(testName)
-}
-
 // Display `${tomorrow}` as the end date for default search
 // to include the measurements of `${today}` as well.
 const tomorrowUTC = dayjs.utc().add(1, 'day').format('YYYY-MM-DD')
@@ -76,7 +92,11 @@ const domainRegEx =
 const inputRegEx =
   /(^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,}\.[a-zA-Z0-9()]{2,}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)$)|(^(([0-9]{1,3})\.){3}([0-9]{1,3}))/
 
-export const queryToFilterMap = {
+// query param -> [form field, value that means "not filtering on this"]
+export const queryToFilterMap: Record<
+  string,
+  [keyof FilterValues, string | boolean]
+> = {
   domain: ['domainFilter', ''],
   input: ['inputFilter', ''],
   ooni_run_link_id: ['ooniRunLinkId', ''],
@@ -90,29 +110,28 @@ export const queryToFilterMap = {
   failure: ['hideFailed', true],
 }
 
-const getFilterQuery = (state, query) => {
-  const resetValues = [undefined, 'XX', '']
+// A query param can be repeated in the URL, the form only uses the first one
+const queryValue = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? value[0] : value
+
+// Merges the form values into the current query, dropping unset filters
+const getFilterQuery = (state: FilterValues, currentQuery: ParsedUrlQuery) => {
+  const query: ParsedUrlQueryInput = { ...currentQuery }
   for (const [queryParam, [key]] of Object.entries(queryToFilterMap)) {
-    // If it's unset or marked as XX, let's be sure the path is clean
-    if (resetValues.includes(state[key])) {
-      if (queryParam in query) {
-        delete query[queryParam]
-      }
-    } else if (key === 'onlyFilter' && state[key] === 'all') {
-      // If the onlyFilter is not set to 'confirmed' or 'anomalies'
-      // remove it from the path
-      if (queryParam in query) {
-        delete query[queryParam]
-      }
+    const value = state[key]
+    const isUnset =
+      value === undefined ||
+      value === '' ||
+      value === 'XX' ||
+      (key === 'onlyFilter' && value === 'all')
+
+    if (isUnset) {
+      delete query[queryParam]
     } else if (key === 'hideFailed') {
-      if (state[key] === true) {
-        // When `hideFailure` is true, add `failure=false` in the query
-        query[queryParam] = false
-      } else {
-        query[queryParam] = true
-      }
+      // Hiding failed measurements means asking for `failure=false`
+      query[queryParam] = !value
     } else {
-      query[queryParam] = state[key]
+      query[queryParam] = value
     }
   }
   return query
@@ -123,31 +142,31 @@ const FilterSidebar = () => {
   const { query, isReady } = router
   const intl = useIntl()
 
-  const onApplyFilter = (state) => {
-    const filterQuery = getFilterQuery(state, query)
+  const onSubmit = (state: FilterValues) => {
     const href = {
       pathname: '/search',
-      query: filterQuery,
+      query: getFilterQuery(state, query),
     }
     router.push(href, href, { shallow: true })
   }
 
   // Compute default values from query params
-  const defaultValues = useMemo(() => {
-    return {
-      domainFilter: query.domain || '',
-      inputFilter: query.input || '',
-      ooniRunLinkId: query.ooni_run_link_id || '',
-      categoryFilter: query.category_code || '',
-      onlyFilter: query.only || 'all',
-      testNameFilter: query.test_name || 'XX',
-      countryFilter: query.probe_cc || 'XX',
-      asnFilter: query.probe_asn || '',
-      sinceFilter: query.since || monthAgoUTC,
-      untilFilter: query.until || tomorrowUTC,
-      hideFailed: !(query?.failure === 'true'),
-    }
-  }, [query])
+  const defaultValues = useMemo<FilterValues>(
+    () => ({
+      domainFilter: queryValue(query.domain) || '',
+      inputFilter: queryValue(query.input) || '',
+      ooniRunLinkId: queryValue(query.ooni_run_link_id) || '',
+      categoryFilter: queryValue(query.category_code) || '',
+      onlyFilter: queryValue(query.only) || 'all',
+      testNameFilter: queryValue(query.test_name) || 'XX',
+      countryFilter: queryValue(query.probe_cc) || 'XX',
+      asnFilter: queryValue(query.probe_asn) || '',
+      sinceFilter: queryValue(query.since) || monthAgoUTC,
+      untilFilter: queryValue(query.until) || tomorrowUTC,
+      hideFailed: query.failure !== 'true',
+    }),
+    [query],
+  )
 
   const {
     handleSubmit,
@@ -158,9 +177,7 @@ const FilterSidebar = () => {
     setValue,
     getValues,
     reset,
-  } = useForm({
-    defaultValues,
-  })
+  } = useForm<FilterValues>({ defaultValues })
 
   // Initialize/reset form when query params are available
   useEffect(() => {
@@ -174,11 +191,12 @@ const FilterSidebar = () => {
   const testNameFilterValue = watch('testNameFilter')
   const onlyFilterValue = watch('onlyFilter')
 
-  // Does the selected testName need a domain filter
-  const showDomain = useMemo(
-    () => isValidFilterForTestname(testNameFilterValue, testsWithValidDomain),
-    [testNameFilterValue],
-  )
+  // Which filters make sense for the selected test
+  const showDomain = testsWithValidDomain.includes(testNameFilterValue)
+  const showAnomalyFilter = testsWithAnomalyStatus.includes(testNameFilterValue)
+  const showConfirmedFilter =
+    testsWithConfirmedStatus.includes(testNameFilterValue)
+
   // to avoid bad queries, blank out the `domain` field when it is shown/hidden
   useEffect(() => {
     if (!showDomain) {
@@ -187,68 +205,45 @@ const FilterSidebar = () => {
     }
   }, [setValue, showDomain])
 
-  // Can we filter out anomalies or confirmed for this test_name
-  const showAnomalyFilter = useMemo(
-    () => isValidFilterForTestname(testNameFilterValue, testsWithAnomalyStatus),
-    [testNameFilterValue],
-  )
-  const showConfirmedFilter = useMemo(
-    () =>
-      isValidFilterForTestname(testNameFilterValue, testsWithConfirmedStatus),
-    [testNameFilterValue],
-  )
   // Reset status filter to 'all' if selected state isn't relevant
   // e.g 'anomalies' isn't relevant for `ndt`, or 'confirmed' for `telegram`
   // But retain the state in some cases e.g 'anomalies' is relevant for `telegram` and `psiphon`
   useEffect(() => {
-    if (onlyFilterValue === 'anomalies' && !showAnomalyFilter) {
+    if (
+      (onlyFilterValue === 'anomalies' && !showAnomalyFilter) ||
+      (onlyFilterValue === 'confirmed' && !showConfirmedFilter)
+    ) {
       resetField('onlyFilter')
     }
-  }, [onlyFilterValue, resetField, showAnomalyFilter])
-  useEffect(() => {
-    if (onlyFilterValue === 'confirmed' && !showConfirmedFilter) {
-      resetField('onlyFilter')
-    }
-  }, [onlyFilterValue, resetField, showConfirmedFilter])
-
-  const onSubmit = (data) => {
-    onApplyFilter(data)
-  }
+  }, [onlyFilterValue, resetField, showAnomalyFilter, showConfirmedFilter])
 
   const [showDatePicker, setShowDatePicker] = useState(false)
 
   const handleRangeSelect = useCallback(
-    (range) => {
-      if (range?.from) {
-        setValue('sinceFilter', format(range.from, 'y-MM-dd'))
-      } else {
-        setValue('sinceFilter', '')
-      }
-      if (range?.to) {
-        setValue('untilFilter', format(range.to, 'y-MM-dd'))
-      } else {
-        setValue('untilFilter', '')
-      }
+    (range?: DateRange) => {
+      setValue('sinceFilter', range?.from ? format(range.from, 'y-MM-dd') : '')
+      setValue('untilFilter', range?.to ? format(range.to, 'y-MM-dd') : '')
       setShowDatePicker(false)
     },
     [setValue],
   )
 
   const countryOptions = useMemo(() => {
-    const options = [
-      ...countries.map((c) => ({
-        ...c,
-        name: getLocalisedRegionName(c.alpha_2, intl.locale),
-      })),
-    ]
-
+    const options: { alpha_2: string; name: string }[] = countries.map(
+      ({ alpha_2 }) => ({
+        alpha_2,
+        name: getLocalisedRegionName(alpha_2, intl.locale),
+      }),
+    )
     options.sort((a, b) => a.name.localeCompare(b.name))
-    options.unshift({
-      name: intl.formatMessage({ id: 'Search.Sidebar.Country.AllCountries' }),
-      alpha_2: 'XX',
-    })
 
-    return options
+    return [
+      {
+        alpha_2: 'XX',
+        name: intl.formatMessage({ id: 'Search.Sidebar.Country.AllCountries' }),
+      },
+      ...options,
+    ]
   }, [intl])
 
   return (
@@ -263,13 +258,11 @@ const FilterSidebar = () => {
             label={intl.formatMessage({ id: 'Search.Sidebar.Country' })}
             data-testid="country-filter"
           >
-            {countryOptions.map((v, idx) => {
-              return (
-                <option key={idx} value={v.alpha_2} suppressHydrationWarning>
-                  {v.name}
-                </option>
-              )
-            })}
+            {countryOptions.map(({ alpha_2, name }) => (
+              <option key={alpha_2} value={alpha_2} suppressHydrationWarning>
+                {name}
+              </option>
+            ))}
           </Select>
         )}
       />
@@ -351,7 +344,6 @@ const FilterSidebar = () => {
           <Select
             className="mb-4"
             {...field}
-            pt={2}
             label={intl.formatMessage({ id: 'Search.Sidebar.TestName' })}
             data-testid="testname-filter"
           >
@@ -391,7 +383,6 @@ const FilterSidebar = () => {
                 placeholder={intl.formatMessage({
                   id: 'Search.Sidebar.Domain.Placeholder',
                 })}
-                type="text"
               />
             )}
             rules={{
@@ -413,7 +404,6 @@ const FilterSidebar = () => {
                 placeholder={intl.formatMessage({
                   id: 'Search.Sidebar.Input.Placeholder',
                 })}
-                type="text"
                 className="mb-4"
               />
             )}
@@ -438,7 +428,6 @@ const FilterSidebar = () => {
             label={intl.formatMessage({
               id: 'Search.Sidebar.OoniRunLinkId',
             })}
-            type="text"
           />
         )}
       />
@@ -491,17 +480,17 @@ const FilterSidebar = () => {
       <Controller
         control={control}
         name="hideFailed"
-        render={({ field }) => (
+        render={({ field: { value, ...field } }) => (
           <Checkbox
             {...field}
             id="hideFailed"
-            checked={field.value}
+            checked={value}
             label={intl.formatMessage({ id: 'Search.Sidebar.HideFailed' })}
             className="my-2"
           />
         )}
       />
-      <button className="btn btn-primary mt-8" type="submit">
+      <button className="btn btn-primary my-8" type="submit">
         {intl.formatMessage({ id: 'Search.Sidebar.Button.FilterResults' })}
       </button>
     </form>
