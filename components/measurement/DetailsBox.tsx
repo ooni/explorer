@@ -61,7 +61,7 @@ export const DetailsBox = ({
   )
 }
 
-type DetailsBoxTableItem = {
+export type DetailsBoxTableItem = {
   label: string
   value?: ReactNode
 }

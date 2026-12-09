@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react'
-import { FormattedMessage, useIntl } from 'react-intl'
-import { DetailsBoxTable } from './DetailsBox'
+import { useIntl } from 'react-intl'
+import { DetailsBoxTable, type DetailsBoxTableItem } from './DetailsBox'
 import type { WebObservation } from './observations/types'
 
 export type CommonDetailsFields = {
@@ -64,16 +63,15 @@ export function commonDetailsFromRaw(
   }
 }
 
-type UserFeedbackItem = {
-  label: string
-  value?: ReactNode
-}
+// "name (version)", or just the name when there is no version
+const withVersion = (name?: string | null, version?: string | null) =>
+  name && version ? `${name} (${version})` : name
 
 type CommonDetailsProps = {
   details?: CommonDetailsFields
   reportId?: string
   measurementUid?: string
-  userFeedbackItems?: UserFeedbackItem[]
+  userFeedbackItems?: DetailsBoxTableItem[]
 }
 
 const CommonDetails = ({
@@ -87,106 +85,59 @@ const CommonDetails = ({
     software_version,
     engine_name,
     engine_version,
-    platform: platformValue,
+    platform,
     resolver_asn,
     resolver_ip,
     resolver_network_name,
   } = details
 
   const intl = useIntl()
+  const label = (name: string) =>
+    intl.formatMessage({ id: `Measurement.CommonDetails.Label.${name}` })
   const unavailable = intl.formatMessage({
     id: 'Measurement.CommonDetails.Value.Unavailable',
   })
 
-  let engine = unavailable
-  let platform = unavailable
-
-  if (engine_name) {
-    engine = engine_name
-
-    if (engine_version) {
-      engine = `${engine} (${engine_version})`
-    }
-  }
-
-  if (platformValue) {
-    platform = platformValue
-  }
-
-  let software = software_name ?? unavailable
-  software += software_version ? ` (${software_version})` : ''
-
-  const items = [
+  const showResolver = Boolean(
+    resolver_asn || resolver_ip || resolver_network_name,
+  )
+  const resolverItems = [
+    { label: label('ResolverASN'), value: resolver_asn ?? unavailable },
+    { label: label('ResolverIP'), value: resolver_ip ?? unavailable },
     {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.MsmtID',
-      }),
-      value: measurementUid ?? unavailable,
-    },
-    {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.ReportID',
-      }),
-      value: reportId ?? unavailable,
-    },
-    {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.Platform',
-      }),
-      value: platform,
-    },
-    {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.Software',
-      }),
-      value: software,
-    },
-    {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.Engine',
-      }),
-      value: engine,
+      label: label('ResolverNetworkName'),
+      value: resolver_network_name ?? unavailable,
     },
   ]
 
-  const showResolverItems = resolver_asn || resolver_ip || resolver_network_name
-  const resolverItems = [
+  const showDetails = Boolean(
+    platform && software_name && software_version && engine_name,
+  )
+  const detailsItems = [
+    { label: label('MsmtID'), value: measurementUid ?? unavailable },
+    { label: label('ReportID'), value: reportId ?? unavailable },
+    { label: label('Platform'), value: platform || unavailable },
     {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.ResolverASN',
-      }),
-      value: resolver_asn ?? unavailable,
+      label: label('Software'),
+      value: withVersion(software_name, software_version) || unavailable,
     },
     {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.ResolverIP',
-      }),
-      value: resolver_ip ?? unavailable,
-    },
-    {
-      label: intl.formatMessage({
-        id: 'Measurement.CommonDetails.Label.ResolverNetworkName',
-      }),
-      value: resolver_network_name ?? unavailable,
+      label: label('Engine'),
+      value: withVersion(engine_name, engine_version) || unavailable,
     },
   ]
 
   return (
     <>
-      {!!showResolverItems && (
-        <DetailsBoxTable
-          title={
-            <FormattedMessage id="Measurement.CommonDetails.Label.Resolver" />
-          }
-          items={resolverItems}
-        />
+      {showResolver && (
+        <DetailsBoxTable title={label('Resolver')} items={resolverItems} />
       )}
-      <DetailsBoxTable items={items} className="bg-gray-200" />
-      {!!userFeedbackItems.length && (
+      {showDetails && (
+        <DetailsBoxTable items={detailsItems} className="bg-gray-200" />
+      )}
+      {userFeedbackItems.length > 0 && (
         <DetailsBoxTable
-          title={
-            <FormattedMessage id="Measurement.CommonDetails.Label.UserFeedback" />
-          }
+          title={label('UserFeedback')}
           items={userFeedbackItems}
         />
       )}
