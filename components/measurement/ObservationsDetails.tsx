@@ -1,3 +1,4 @@
+import BlockText from 'components/BlockText'
 import SpinLoader from 'components/vendor/SpinLoader'
 import { useMemo } from 'react'
 import { FormattedMessage } from 'react-intl'
@@ -84,13 +85,13 @@ const ObservationsDetails = ({
     )
   }
 
-  // Only web observations are indexed, so tests outside that family legitimately
-  // have nothing to show here
+  // Observations are generated from new measurements once an hour, so a recent
+  // measurement may not have any yet
   if (groups.length === 0) {
     return (
-      <div className="my-8 text-gray-600">
+      <BlockText className="my-8">
         <FormattedMessage id="Measurement.Observations.None" />
-      </div>
+      </BlockText>
     )
   }
 

@@ -32,6 +32,16 @@ export const analysisUrl = (
   })
 }
 
+// A response with a non-2xx status, so callers can handle specific statuses
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
 export async function fetchJSON<T = unknown>(url: string): Promise<T> {
   let response: Response
   try {
@@ -46,7 +56,8 @@ export async function fetchJSON<T = unknown>(url: string): Promise<T> {
 
   if (!response.ok) {
     const isServerError = response.status >= 500
-    throw new Error(
+    throw new HttpError(
+      response.status,
       isServerError || !json
         ? `Request failed with status ${response.status}`
         : `Request failed with status ${response.status}:\n${JSON.stringify(json, null, 2)}`,

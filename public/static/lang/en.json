@@ -89,7 +89,7 @@
   "Measurement.CommonSummary.ProbeAuthenticationFailed": "Probe authentication failed",
   "Measurement.DetailsHeader.Runtime": "Runtime",
   "Measurement.Observations.Summary": "{observations, plural, one {# observation} other {# observations}} across {targets, plural, one {# target} other {# targets}}",
-  "Measurement.Observations.None": "No observations are available for this measurement.",
+  "Measurement.Observations.None": "Observations for this measurement are not available yet. New measurements are processed every hour, so please check back later.",
   "Measurement.Observations.Error": "Failed to load observations: {error}",
   "Measurement.Observations.ObservationCount": "{count, plural, one {# observation} other {# observations}}",
   "Measurement.Observations.UnknownHostname": "(unknown hostname)",

@@ -1,4 +1,4 @@
-import { fetchJSON, ooniApiUrl } from '../api'
+import { fetchJSON, HttpError, ooniApiUrl } from '../api'
 import type {
   AggregationEntry,
   CtrlGroundTruthEntry,
@@ -6,7 +6,8 @@ import type {
 } from './types'
 
 // A report may bundle several measurements, so rows are filtered down to the
-// requested measurement client-side as well.
+// requested measurement client-side as well. A 404 means the measurement has
+// no observations, the same as an empty result.
 export async function fetchObservations(
   measurementUid: string,
 ): Promise<WebObservation[]> {
@@ -19,7 +20,10 @@ export async function fetchObservations(
         limit: String(limit),
         offset: String(page * limit),
       }),
-    )
+    ).catch((e) => {
+      if (e instanceof HttpError && e.status === 404) return { results: [] }
+      throw e
+    })
     rows.push(
       ...data.results.filter((r) => r.measurement_uid === measurementUid),
     )
