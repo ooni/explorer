@@ -202,6 +202,7 @@ const Search = () => {
     measurementsFetcher,
     {
       revalidateOnFocus: false,
+      shouldRetryOnError: false,
     },
   )
 
