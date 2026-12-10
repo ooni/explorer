@@ -542,6 +542,8 @@
   "Search.LegacyTests.Results": "",
   "Search.Results.Empty.Heading": "No Results Found",
   "Search.Results.Empty.Description": "Please try changing the filters to get better results.",
+  "Search.Blocked.Heading": "Search results were not loaded",
+  "Search.Blocked.Description": "This request looked automated, so the search didn't run. Reload the page to try again.",
   "Search.Button.LoadMore": "Load more",
   "Search.Error.Message": "This query took too long to complete. Please try adjusting the search filters or view the example queries in the [Highlights section of the homepage](/#highlights).\n\nIf you are interested in using OONI data in batch, we recommend the [ooni-data Amazon S3 bucket](https://ooni.org/post/mining-ooni-data/) or the [aggregation API](https://api.ooni.io/apidocs/#/default/get_api_v1_aggregation).\n\nWe are working on improving the performance of OONI Explorer. To track our work on this, [see the open issues on the ooni/api repository](https://github.com/ooni/api/issues?q=is%3Aissue+is%3Aopen+label%3Aoptimization).",
   "Search.Error.Details.Label": "Server Response",

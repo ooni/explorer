@@ -1,5 +1,4 @@
 import Image from 'next/image'
-import PropTypes from 'prop-types'
 
 const supportedCountryCodes = [
   'ad',
@@ -255,7 +254,17 @@ const supportedCountryCodes = [
   'zw',
 ]
 
-export const Flag = ({ countryCode = 'zz', size = 60, border }) => {
+interface FlagProps {
+  countryCode?: string
+  size?: number
+  border?: boolean
+}
+
+export const Flag = ({
+  countryCode = 'zz',
+  size = 60,
+  border = false,
+}: FlagProps) => {
   countryCode = countryCode.toLowerCase()
   if (supportedCountryCodes.indexOf(countryCode) === -1) {
     // Map unsupported country codes to ZZ
@@ -277,11 +286,6 @@ export const Flag = ({ countryCode = 'zz', size = 60, border }) => {
       />
     </div>
   )
-}
-
-Flag.propTypes = {
-  countryCode: PropTypes.string.isRequired,
-  size: PropTypes.number.isRequired,
 }
 
 export default Flag
