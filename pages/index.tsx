@@ -12,7 +12,6 @@ import highlightContent from 'components/landing/highlights.json'
 import { toCompactNumberUnit } from 'utils'
 import ExploreBar from 'components/landing/ExploreBar'
 
-
 interface StatsItemProps {
   label: React.ReactNode
   unit?: string
@@ -72,17 +71,18 @@ const FeatureBoxTitle = ({
 )
 
 export async function getStaticProps() {
-  try {
-    if (process.env.NEXT_PUBLIC_IS_TEST_ENV) {
-      return {
-        props: {
-          measurementCount: 3_721_800_000,
-          asnCount: 31_400,
-          countryCount: 245,
-        },
-      }
+  if (process.env.NEXT_PUBLIC_IS_TEST_ENV) {
+    return {
+      props: {
+        measurementCount: 3_721_800_000,
+        asnCount: 31_400,
+        countryCount: 245,
+      },
     }
+  }
 
+  const revalidate = 60 * 60 * 12 // 12 hours
+  try {
     const client = axios.create({
       baseURL: process.env.NEXT_PUBLIC_OONI_API,
       timeout: 2000,
@@ -94,16 +94,13 @@ export async function getStaticProps() {
         asnCount: result.data.network_count,
         countryCount: result.data.country_count,
       },
-      revalidate: 60 * 60 * 12, // 12 hours
+      revalidate,
     }
   } catch {
+    // Keep the page building when the API is unreachable
     return {
-      props: {
-        measurementCount: 0,
-        asnCount: 0,
-        countryCount: 0,
-      },
-      revalidate: 60 * 60 * 12, // 12 hours
+      props: { measurementCount: 0, asnCount: 0, countryCount: 0 },
+      revalidate,
     }
   }
 }

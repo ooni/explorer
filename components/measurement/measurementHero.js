@@ -7,34 +7,31 @@ import ConditionalWrapper from '../ConditionalWrapper'
 import { InfoBoxItem } from './InfoBoxItem'
 import { mlabServerDetails } from './mlab_utils'
 import StatusInfo from './StatusInfo'
+import {
+  formatBlockingReason,
+  getOptimalVideoQuality,
+  hasHeaderTampering,
+  isDashFailed,
+  isFacebookMessengerWorking,
+  isSignalBlocked,
+} from './testKeys'
 
-const minimumBitrateForVideo = [
-  { sfr_min_bitrate: 600, type: '240p' },
-  { sfr_min_bitrate: 1000, type: '360p' },
-  { sfr_min_bitrate: 2500, type: '480p' },
-  { sfr_min_bitrate: 5000, type: '720p (HD)' },
-  { sfr_min_bitrate: 8000, type: '1080p (full HD)' },
-  { sfr_min_bitrate: 16000, type: '1440p (2k)' },
-  { sfr_min_bitrate: 35000, type: '2160p (4k)' },
-]
-
-const getOptimalQualityForBitrate = (testKeys) => {
-  let optimalQuality = minimumBitrateForVideo[0]
-  for (const rate of minimumBitrateForVideo) {
-    if (testKeys.simple.median_bitrate >= rate.sfr_min_bitrate) {
-      optimalQuality = rate
-    }
+/**
+ * Hero for tests whose result is just error / anomaly / reachable, each with
+ * its own message. `field` is the hero prop the message goes into.
+ */
+const outcomeHero = (
+  { isFailure, isAnomaly },
+  { error, anomaly, reachable },
+  field = 'info',
+) => {
+  if (isFailure && error) {
+    return { status: 'error', [field]: <FormattedMessage id={error} /> }
   }
-  return optimalQuality
-}
-
-const webConnectivityBlockingReasonIds = {
-  'http-diff':
-    'Measurement.SummaryText.Websites.Anomaly.BlockingReason.HTTP-diff',
-  'http-failure':
-    'Measurement.SummaryText.Websites.Anomaly.BlockingReason.HTTP-failure',
-  dns: 'Measurement.SummaryText.Websites.Anomaly.BlockingReason.DNS',
-  tcp_ip: 'Measurement.SummaryText.Websites.Anomaly.BlockingReason.TCP',
+  if (isAnomaly) {
+    return { status: 'anomaly', [field]: <FormattedMessage id={anomaly} /> }
+  }
+  return { status: 'reachable', [field]: <FormattedMessage id={reachable} /> }
 }
 
 const getWebConnectivityHero = ({
@@ -47,11 +44,9 @@ const getWebConnectivityHero = ({
   intl,
   isEmbeddedView,
 }) => {
-  const testKeys = measurement?.test_keys ?? {}
-  const { accessible, blocking } = testKeys
-  const hostname = input ? hostnameFromUrl(input) : input
+  const { accessible, blocking } = measurement?.test_keys ?? {}
 
-  let status = 'default'
+  let status = 'error'
   let reason = null
 
   if (isFailure) {
@@ -60,17 +55,11 @@ const getWebConnectivityHero = ({
     status = 'confirmed'
   } else if (isAnomaly) {
     status = 'anomaly'
-    const blockingReason = blockingType ?? blocking ?? null
-    const reasonId = webConnectivityBlockingReasonIds[blockingReason]
-    if (reasonId) {
-      reason = intl.formatMessage({ id: reasonId, defaultMessage: '' })
-    }
+    reason = formatBlockingReason(intl, blockingType, blocking)
   } else if (accessible) {
     status = 'reachable'
   } else if (blocking === false) {
     status = 'down'
-  } else {
-    status = 'error'
   }
 
   return {
@@ -83,7 +72,7 @@ const getWebConnectivityHero = ({
             wrapper={(children) => (
               <Link
                 className="text-white underline hover:text-white"
-                href={`/domain/${hostname}`}
+                href={`/domain/${hostnameFromUrl(input)}`}
               >
                 {children}
               </Link>
@@ -100,21 +89,7 @@ const getWebConnectivityHero = ({
 
 const getDashHero = ({ measurement, intl }) => {
   const testKeys = measurement?.test_keys ?? {}
-  const failure = testKeys.failure
-
-  if (
-    failure === true ||
-    typeof testKeys.simple === 'undefined' ||
-    typeof testKeys.receiver_data === 'undefined'
-  ) {
-    return { status: 'error' }
-  }
-
-  const optimalVideoRate = getOptimalQualityForBitrate(testKeys).type
-  const medianBitrateInMbits = (testKeys.simple.median_bitrate / 1000).toFixed(
-    2,
-  )
-  const playoutDelay = testKeys.simple.min_playout_delay.toFixed(2)
+  if (isDashFailed(testKeys)) return { status: 'error' }
 
   return {
     status: 'default',
@@ -129,20 +104,20 @@ const getDashHero = ({ measurement, intl }) => {
             label={intl.formatMessage({
               id: 'Measurement.Status.Info.Label.VideoQuality',
             })}
-            content={optimalVideoRate}
+            content={getOptimalVideoQuality(testKeys.simple.median_bitrate)}
           />
           <InfoBoxItem
             label={intl.formatMessage({
               id: 'Measurement.Status.Info.Label.Bitrate',
             })}
-            content={medianBitrateInMbits}
+            content={(testKeys.simple.median_bitrate / 1000).toFixed(2)}
             unit="Mbit/s"
           />
           <InfoBoxItem
             label={intl.formatMessage({
               id: 'Measurement.Status.Info.Label.Delay',
             })}
-            content={playoutDelay}
+            content={testKeys.simple.min_playout_delay.toFixed(2)}
             unit="s"
           />
         </div>
@@ -151,23 +126,17 @@ const getDashHero = ({ measurement, intl }) => {
   }
 }
 
+// NDT is reported differently for ndt4/5 and for ndt7.
+// See https://github.com/ooni/explorer/issues/452
 const getNdtHero = ({ measurement, intl }) => {
   const testKeys = measurement?.test_keys ?? {}
   const isFailed = testKeys.failure !== null
   const isNdt7 = testKeys.protocol === 7
   const simple = (isNdt7 ? testKeys.summary : testKeys.simple) || {}
-  const downloadMbit = simple.download && (simple.download / 1000).toFixed(2)
-  const uploadMbit = simple.upload && (simple.upload / 1000).toFixed(2)
-  const ping = simple.ping?.toFixed(1)
   const serverAddress = isNdt7
     ? testKeys.server?.hostname
     : testKeys.server_address
-  const server = serverAddress
-    ? mlabServerDetails(serverAddress, isNdt7)
-    : 'bebbe'
-  const serverLocation = server
-    ? `${server.city}, ${server.countryName}`
-    : 'N/A'
+  const server = serverAddress ? mlabServerDetails(serverAddress, isNdt7) : null
 
   return {
     status: 'default',
@@ -177,176 +146,149 @@ const getNdtHero = ({ measurement, intl }) => {
     }),
     info: (
       <div className="w-full">
-        {isFailed ? (
-          <div className="flex justify-around">
+        <div className="flex justify-around">
+          {isFailed ? (
             <h4>Failed Test</h4>
-          </div>
-        ) : (
-          <div className="flex justify-around">
-            <InfoBoxItem
-              label={intl.formatMessage({
-                id: 'Measurement.Status.Info.Label.Download',
-              })}
-              content={downloadMbit}
-              unit="Mbps"
-            />
-            <InfoBoxItem
-              label={intl.formatMessage({
-                id: 'Measurement.Status.Info.Label.Upload',
-              })}
-              content={uploadMbit}
-              unit="Mbps"
-            />
-            <InfoBoxItem
-              label={intl.formatMessage({
-                id: 'Measurement.Status.Info.Label.Ping',
-              })}
-              content={ping}
-              unit="ms"
-            />
-            <InfoBoxItem
-              label={intl.formatMessage({
-                id: 'Measurement.Status.Info.Label.Server',
-              })}
-              content={serverLocation}
-            />
-          </div>
-        )}
+          ) : (
+            <>
+              <InfoBoxItem
+                label={intl.formatMessage({
+                  id: 'Measurement.Status.Info.Label.Download',
+                })}
+                content={simple.download && (simple.download / 1000).toFixed(2)}
+                unit="Mbps"
+              />
+              <InfoBoxItem
+                label={intl.formatMessage({
+                  id: 'Measurement.Status.Info.Label.Upload',
+                })}
+                content={simple.upload && (simple.upload / 1000).toFixed(2)}
+                unit="Mbps"
+              />
+              <InfoBoxItem
+                label={intl.formatMessage({
+                  id: 'Measurement.Status.Info.Label.Ping',
+                })}
+                content={simple.ping?.toFixed(1)}
+                unit="ms"
+              />
+              <InfoBoxItem
+                label={intl.formatMessage({
+                  id: 'Measurement.Status.Info.Label.Server',
+                })}
+                content={
+                  server ? `${server.city}, ${server.countryName}` : 'N/A'
+                }
+              />
+            </>
+          )}
+        </div>
       </div>
     ),
   }
 }
 
-const getHttpHeaderFieldManipulationHero = ({ measurement, intl }) => {
-  const tampering = measurement?.test_keys?.tampering || {}
-  let isAnomaly = false
-  for (const key of Object.keys(tampering)) {
-    if (tampering[key] === true) {
-      isAnomaly = true
-    }
-  }
+const getHttpHeaderFieldManipulationHero = ({ measurement }) =>
+  outcomeHero(
+    { isAnomaly: hasHeaderTampering(measurement?.test_keys) },
+    {
+      anomaly:
+        'Measurement.Hero.Status.HTTPHeaderManipulation.MiddleboxesDetected',
+      reachable: 'Measurement.Hero.Status.HTTPHeaderManipulation.NoMiddleBoxes',
+    },
+    'statusLabel',
+  )
 
-  return {
-    status: isAnomaly ? 'anomaly' : 'reachable',
-    statusLabel: isAnomaly
-      ? intl.formatMessage({
-          id: 'Measurement.Hero.Status.HTTPHeaderManipulation.MiddleboxesDetected',
-        })
-      : intl.formatMessage({
-          id: 'Measurement.Hero.Status.HTTPHeaderManipulation.NoMiddleBoxes',
-        }),
-  }
-}
+const getHttpInvalidRequestLineHero = ({ measurement }) =>
+  outcomeHero(
+    { isAnomaly: measurement?.test_keys?.tampering === true },
+    {
+      anomaly: 'Measurement.Hero.Status.HTTPInvalidReqLine.MiddleboxesDetected',
+      reachable: 'Measurement.Hero.Status.HTTPInvalidReqLine.NoMiddleBoxes',
+    },
+    'statusLabel',
+  )
 
-const getHttpInvalidRequestLineHero = ({ measurement }) => {
-  const isAnomaly = measurement?.test_keys?.tampering === true
+const getVanillaTorHero = ({ isAnomaly }) =>
+  outcomeHero(
+    { isAnomaly },
+    {
+      anomaly: 'Measurement.Hero.Status.TorVanilla.Blocked',
+      reachable: 'Measurement.Hero.Status.TorVanilla.Reachable',
+    },
+    'statusLabel',
+  )
 
-  return {
-    status: isAnomaly ? 'anomaly' : 'reachable',
-    statusLabel: isAnomaly ? (
-      <FormattedMessage id="Measurement.Hero.Status.HTTPInvalidReqLine.MiddleboxesDetected" />
-    ) : (
-      <FormattedMessage id="Measurement.Hero.Status.HTTPInvalidReqLine.NoMiddleBoxes" />
-    ),
-  }
-}
+const getWhatsAppHero = ({ isAnomaly }) =>
+  outcomeHero(
+    { isAnomaly },
+    {
+      anomaly: 'Measurement.Status.Hint.WhatsApp.Blocked',
+      reachable: 'Measurement.Details.Hint.WhatsApp.Reachable',
+    },
+  )
 
-const getVanillaTorHero = ({ isAnomaly }) => ({
-  status: isAnomaly ? 'anomaly' : 'reachable',
-  statusLabel: isAnomaly ? (
-    <FormattedMessage id="Measurement.Hero.Status.TorVanilla.Blocked" />
-  ) : (
-    <FormattedMessage id="Measurement.Hero.Status.TorVanilla.Reachable" />
-  ),
-})
+const getSignalHero = ({ measurement }) =>
+  outcomeHero(
+    { isAnomaly: isSignalBlocked(measurement?.test_keys) },
+    {
+      anomaly: 'Measurement.Status.Hint.Signal.Blocked',
+      reachable: 'Measurement.Status.Hint.Signal.Reachable',
+    },
+  )
 
-const getWhatsAppHero = ({ isAnomaly }) => ({
-  status: isAnomaly ? 'anomaly' : 'reachable',
-  info: isAnomaly ? (
-    <FormattedMessage id="Measurement.Status.Hint.WhatsApp.Blocked" />
-  ) : (
-    <FormattedMessage id="Measurement.Details.Hint.WhatsApp.Reachable" />
-  ),
-})
+const getTelegramHero = ({ isAnomaly }) =>
+  outcomeHero(
+    { isAnomaly },
+    {
+      anomaly: 'Measurement.Status.Hint.Telegram.Blocked',
+      reachable: 'Measurement.Status.Hint.Telegram.Reachable',
+    },
+  )
 
-const getSignalHero = ({ measurement, intl }) => {
-  const anomaly = measurement?.test_keys?.signal_backend_status === 'blocked'
+const getTorHero = (outcome) =>
+  outcomeHero(outcome, {
+    error: 'Measurement.Status.Hint.Tor.Error',
+    anomaly: 'Measurement.Status.Hint.Tor.Blocked',
+    reachable: 'Measurement.Status.Hint.Tor.Reachable',
+  })
 
-  return {
-    status: anomaly ? 'anomaly' : 'reachable',
-    info: anomaly
-      ? intl.formatMessage({ id: 'Measurement.Status.Hint.Signal.Blocked' })
-      : intl.formatMessage({ id: 'Measurement.Status.Hint.Signal.Reachable' }),
-  }
-}
+const getTorSnowflakeHero = (outcome) =>
+  outcomeHero(outcome, {
+    error: 'Measurement.Status.Hint.TorSnowflake.Error',
+    anomaly: 'Measurement.Status.Hint.TorSnowflake.Blocked',
+    reachable: 'Measurement.Status.Hint.TorSnowflake.Reachable',
+  })
 
-const getTelegramHero = ({ isAnomaly }) => ({
-  status: isAnomaly ? 'anomaly' : 'reachable',
-  info: isAnomaly ? (
-    <FormattedMessage id="Measurement.Status.Hint.Telegram.Blocked" />
-  ) : (
-    <FormattedMessage id="Measurement.Status.Hint.Telegram.Reachable" />
-  ),
-})
-
-const getTorHero = ({ isAnomaly, isFailure }) => {
-  if (isFailure) {
-    return {
-      status: 'error',
-      info: <FormattedMessage id="Measurement.Status.Hint.Tor.Error" />,
-    }
-  }
-  if (isAnomaly) {
-    return {
-      status: 'anomaly',
-      info: <FormattedMessage id="Measurement.Status.Hint.Tor.Blocked" />,
-    }
-  }
-  return {
-    status: 'reachable',
-    info: <FormattedMessage id="Measurement.Status.Hint.Tor.Reachable" />,
-  }
-}
-
+// Psiphon reports a failure as an anomaly, not as an error
 const getPsiphonHero = ({ measurement }) => {
   const { failure, bootstrap_time } = measurement?.test_keys ?? {}
-
-  if (failure) {
-    return {
-      status: 'anomaly',
-      info:
-        bootstrap_time === 0 ? (
-          <FormattedMessage id="Measurement.Status.Hint.Psiphon.BootstrappingError" />
-        ) : (
-          <FormattedMessage id="Measurement.Status.Hint.Psiphon.Blocked" />
-        ),
-    }
-  }
-
-  return {
-    status: 'reachable',
-    info: <FormattedMessage id="Measurement.Status.Hint.Psiphon.Reachable" />,
-  }
+  return outcomeHero(
+    { isAnomaly: !!failure },
+    {
+      anomaly:
+        bootstrap_time === 0
+          ? 'Measurement.Status.Hint.Psiphon.BootstrappingError'
+          : 'Measurement.Status.Hint.Psiphon.Blocked',
+      reachable: 'Measurement.Status.Hint.Psiphon.Reachable',
+    },
+  )
 }
 
 const getFacebookMessengerHero = ({ measurement, intl }) => {
   const testKeys = measurement?.test_keys ?? {}
-  const isWorking =
-    testKeys.facebook_dns_blocking === false &&
-    testKeys.facebook_tcp_blocking === false
-  const dnsBlocking = testKeys.facebook_dns_blocking === true
-  const tcpBlocking = testKeys.facebook_tcp_blocking === true
-  const statusMessages = []
+  const isWorking = isFacebookMessengerWorking(testKeys)
 
+  const statusMessages = []
   if (!isWorking) {
-    if (tcpBlocking) {
+    if (testKeys.facebook_tcp_blocking === true) {
       statusMessages.push(
         intl.formatMessage({
           id: 'Measurement.Details.FacebookMessenger.TCPFailed',
         }),
       )
     }
-    if (dnsBlocking) {
+    if (testKeys.facebook_dns_blocking === true) {
       statusMessages.push(
         intl.formatMessage({
           id: 'Measurement.Details.FacebookMessenger.DNSFailed',
@@ -355,43 +297,16 @@ const getFacebookMessengerHero = ({ measurement, intl }) => {
     }
   }
 
-  const statusTitle = isWorking
-    ? intl.formatMessage({
-        id: 'Measurement.Status.Hint.FacebookMessenger.Reachable',
-      })
-    : intl.formatMessage({
-        id: 'Measurement.Status.Hint.FacebookMessenger.Blocked',
-      })
+  const statusTitle = intl.formatMessage({
+    id: isWorking
+      ? 'Measurement.Status.Hint.FacebookMessenger.Reachable'
+      : 'Measurement.Status.Hint.FacebookMessenger.Blocked',
+  })
 
   return {
     status: isWorking ? 'reachable' : 'anomaly',
     info: (
       <StatusInfo title={statusTitle} message={statusMessages.join('\n')} />
-    ),
-  }
-}
-
-const getTorSnowflakeHero = ({ isAnomaly, isFailure }) => {
-  if (isFailure) {
-    return {
-      status: 'error',
-      info: (
-        <FormattedMessage id="Measurement.Status.Hint.TorSnowflake.Error" />
-      ),
-    }
-  }
-  if (isAnomaly) {
-    return {
-      status: 'anomaly',
-      info: (
-        <FormattedMessage id="Measurement.Status.Hint.TorSnowflake.Blocked" />
-      ),
-    }
-  }
-  return {
-    status: 'reachable',
-    info: (
-      <FormattedMessage id="Measurement.Status.Hint.TorSnowflake.Reachable" />
     ),
   }
 }
@@ -403,83 +318,35 @@ const getDefaultHero = ({ isConfirmed, isAnomaly, isFailure }) => {
   return { status: 'default' }
 }
 
-export const getMeasurementHeroProps = ({
-  testName,
-  measurement,
-  scores,
-  status,
-  blockingType,
-  isConfirmed,
-  isAnomaly,
-  isFailure,
-  input,
-  intl,
-  isEmbeddedView,
-}) => {
-  const common = {
-    testName,
-    measurement,
-    scores,
-    blockingType,
-    isConfirmed,
-    isAnomaly,
-    isFailure,
-    input,
-    intl,
-    isEmbeddedView,
-  }
+const heroBuilders = {
+  web_connectivity: getWebConnectivityHero,
+  dash: getDashHero,
+  ndt: getNdtHero,
+  http_header_field_manipulation: getHttpHeaderFieldManipulationHero,
+  http_invalid_request_line: getHttpInvalidRequestLineHero,
+  vanilla_tor: getVanillaTorHero,
+  whatsapp: getWhatsAppHero,
+  signal: getSignalHero,
+  telegram: getTelegramHero,
+  tor: getTorHero,
+  psiphon: getPsiphonHero,
+  facebook_messenger: getFacebookMessengerHero,
+  torsf: getTorSnowflakeHero,
+}
 
-  let hero
-  switch (testName) {
-    case 'web_connectivity':
-      hero = getWebConnectivityHero(common)
-      break
-    case 'dash':
-      hero = getDashHero(common)
-      break
-    case 'ndt':
-      hero = getNdtHero(common)
-      break
-    case 'http_header_field_manipulation':
-      hero = getHttpHeaderFieldManipulationHero(common)
-      break
-    case 'http_invalid_request_line':
-      hero = getHttpInvalidRequestLineHero(common)
-      break
-    case 'vanilla_tor':
-      hero = getVanillaTorHero(common)
-      break
-    case 'whatsapp':
-      hero = getWhatsAppHero(common)
-      break
-    case 'signal':
-      hero = getSignalHero(common)
-      break
-    case 'telegram':
-      hero = getTelegramHero(common)
-      break
-    case 'tor':
-      hero = getTorHero(common)
-      break
-    case 'psiphon':
-      hero = getPsiphonHero(common)
-      break
-    case 'facebook_messenger':
-      hero = getFacebookMessengerHero(common)
-      break
-    case 'torsf':
-      hero = getTorSnowflakeHero(common)
-      break
-    default:
-      hero = getDefaultHero(common)
-  }
-
-  const info = scores?.msg ?? hero.info ?? null
+/**
+ * Props for the measurement `Hero`. The analysis `status`, when there is one,
+ * overrides the status derived from the test keys, and the `scores` message
+ * overrides the test's own info.
+ */
+export const getMeasurementHeroProps = (context) => {
+  const buildHero = heroBuilders[context.testName] ?? getDefaultHero
+  const hero = buildHero(context)
 
   return {
-    status: status ?? hero.status,
+    status: context.status ?? hero.status,
     statusIcon: hero.statusIcon ?? null,
     statusLabel: hero.statusLabel ?? null,
-    info,
+    info: context.scores?.msg ?? hero.info ?? null,
   }
 }

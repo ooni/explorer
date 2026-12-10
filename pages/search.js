@@ -66,15 +66,18 @@ const queryToParams = ({ query }) => {
   return params
 }
 
+// The API returns absolute next_url links; route them through our proxy
+const toProxyUrl = (nextUrl) =>
+  nextUrl?.replace(/^https?:\/\/[^/]+\/api\/v1/, '/api/ooni/v1')
+
 const measurementsFetcher = async (queryParams) => {
   const params = queryToParams({ query: queryParams })
   const response = await axios.get('/api/ooni/v1/measurements', {
     params: { ...params, order: 'desc' },
   })
-  const nextUrl = response.data.metadata?.next_url
   return {
     results: response.data.results,
-    next_url: nextUrl?.replace(/^https?:\/\/[^/]+\/api\/v1/, '/api/ooni/v1'),
+    next_url: toProxyUrl(response.data.metadata?.next_url),
   }
 }
 
@@ -226,9 +229,7 @@ const Search = () => {
           },
         }) => {
           setAccumulatedResults((prev) => prev.concat(nextPageResults))
-          setNextURL(
-            next_url?.replace(/^https?:\/\/[^/]+\/api\/v1/, '/api/ooni/v1'),
-          )
+          setNextURL(toProxyUrl(next_url))
         },
       )
       .catch((err) => {

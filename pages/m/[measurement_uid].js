@@ -1,4 +1,10 @@
 import { getAnalysisOutcome } from 'components/measurement/analysisOutcome'
+import {
+  analysisUrl,
+  fetchJSON,
+  measurementMetaUrl,
+  rawMeasurementUrl,
+} from 'components/measurement/api'
 import CommonDetails, {
   commonDetailsFromObservation,
   commonDetailsFromRaw,
@@ -25,7 +31,6 @@ import Head from 'next/head'
 import { colors } from 'ooni-components'
 import { createContext, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
-import dayjs from 'services/dayjs'
 import useSWR from 'swr'
 import { getLocalisedRegionName } from 'utils/i18nCountries'
 
@@ -89,29 +94,16 @@ export async function getServerSideProps({ query, req, locale }) {
   }
 }
 
-const measurementFetcher = async (url) => {
-  let response
-  try {
-    response = await fetch(url)
-  } catch (e) {
-    throw new Error(`Network error: Unable to reach the server.\n${e.message}`)
-  }
-
-  const json = await response.json().catch(() => null)
-
-  if (!response.ok) {
-    const isServerError = response.status >= 500
-    throw new Error(
-      isServerError || !json
-        ? `Request failed with status ${response.status}`
-        : `Request failed with status ${response.status}:\n${JSON.stringify(json, null, 2)}`,
-    )
-  }
-
-  return json
-}
-
 const observationsFetcher = ([, uid]) => fetchObservations(uid)
+
+// Full-height placeholder shown in place of the page while loading or on error
+const FullPageStatus = ({ className = '', children }) => (
+  <div
+    className={`flex-1 flex justify-center items-center bg-gray-100 border-t-[62px] border-blue-500 ${className}`}
+  >
+    {children}
+  </div>
+)
 
 const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
   const intl = useIntl()
@@ -123,16 +115,12 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
     data: measurementData,
     error,
     isLoading: isLoadingMeasurementData,
-  } = useSWR(
-    `/api/ooni/v1/measurement_meta?measurement_uid=${measurementUid}`,
-    measurementFetcher,
-    {
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-    },
-  )
+  } = useSWR(measurementMetaUrl(measurementUid), fetchJSON, {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  })
 
-  let {
+  const {
     confirmed,
     anomaly,
     failure,
@@ -147,7 +135,10 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
     verification_status,
     analysis,
   } = measurementData ?? {}
-  scores = scores ? JSON.parse(scores) : null
+  const parsedScores = useMemo(
+    () => (scores ? JSON.parse(scores) : null),
+    [scores],
+  )
 
   const showObservations = usesObservations(test_name)
 
@@ -155,9 +146,14 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
     () => (showObservations ? getAnalysisOutcome(analysis) : null),
     [showObservations, analysis],
   )
-  const isConfirmed = analysisOutcome ? analysisOutcome.isConfirmed : confirmed
-  const isAnomaly = analysisOutcome ? analysisOutcome.isAnomaly : anomaly
-  const isFailure = analysisOutcome ? analysisOutcome.isFailure : failure
+  // Observation-based tests use the pipeline analysis, the others the legacy
+  // anomaly/confirmed/failure fields
+  const { isConfirmed, isAnomaly, isFailure } = analysisOutcome ?? {
+    isConfirmed: confirmed,
+    isAnomaly: anomaly,
+    isFailure: failure,
+  }
+  const isPreliminary = !!analysisOutcome?.isPreliminary
 
   const country = probe_cc
     ? getLocalisedRegionName(probe_cc, intl.locale)
@@ -195,73 +191,20 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
       ? ['observations', measurementUid]
       : null,
     observationsFetcher,
-    {
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-    },
+    { revalidateOnFocus: false, shouldRetryOnError: false },
   )
 
-  const {
-    data: rawMeasurement,
-    error: rawError,
-    isLoading: isLoadingRaw,
-  } = useSWR(
-    test_name && !showObservations
-      ? `/api/ooni/v1/raw_measurement?measurement_uid=${encodeURIComponent(measurementUid)}`
-      : null,
-    measurementFetcher,
-    {
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-    },
+  const { data: rawMeasurement, isLoading: isLoadingRaw } = useSWR(
+    test_name && !showObservations ? rawMeasurementUrl(measurementUid) : null,
+    fetchJSON,
+    { revalidateOnFocus: false, shouldRetryOnError: false },
   )
 
   const hasMeasurementData =
     !!measurementData && Object.keys(measurementData).length > 0
   const isPageLoading = !error && isLoadingMeasurementData
 
-  const analysisSwrKey = useMemo(() => {
-    if (!measurementUid || !measurement_start_time) return null
-    const day = dayjs.utc(measurement_start_time)
-    if (!day.isValid()) return null
-    const since = day.subtract(1, 'day').format('YYYY-MM-DD')
-    const until = day.add(1, 'day').format('YYYY-MM-DD')
-    return `/api/ooni/v1/analysis?measurement_uid=${encodeURIComponent(measurementUid)}&since=${since}&until=${until}`
-  }, [measurementUid, measurement_start_time])
-
-  const { status, statusIcon, statusLabel, info } = useMemo(
-    () =>
-      getMeasurementHeroProps({
-        testName: test_name,
-        measurement: rawMeasurement,
-        scores,
-        status: analysisOutcome?.status,
-        blockingType: analysisOutcome?.blockingType,
-        isConfirmed,
-        isAnomaly,
-        isFailure,
-        input,
-        intl,
-        isEmbeddedView,
-      }),
-    [
-      test_name,
-      rawMeasurement,
-      scores,
-      analysisOutcome,
-      isConfirmed,
-      isAnomaly,
-      isFailure,
-      input,
-      intl,
-      isEmbeddedView,
-    ],
-  )
-
-  const color =
-    isFailure === true
-      ? pageColors.error
-      : (pageColors[status] ?? pageColors.default)
+  const analysisSwrKey = analysisUrl(measurementUid, measurement_start_time)
 
   const formattedDate = useMemo(
     () =>
@@ -275,28 +218,28 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
     [measurement_start_time, intl.locale],
   )
 
-  const { summaryText, headMetadata } = useMemo(
-    () =>
-      getMeasurementSummary({
-        testName: test_name,
-        measurement: rawMeasurement,
-        scores,
-        status: analysisOutcome?.status,
-        blockingType: analysisOutcome?.blockingType,
-        isConfirmed,
-        isAnomaly,
-        isFailure,
-        input,
-        country,
-        date: formattedDate,
-        probe_asn: formattedProbeAsn,
-        intl,
-        isEmbeddedView,
-      }),
+  // Everything the per-test hero and summary helpers may need
+  const testContext = useMemo(
+    () => ({
+      testName: test_name,
+      measurement: rawMeasurement,
+      scores: parsedScores,
+      status: analysisOutcome?.status,
+      blockingType: analysisOutcome?.blockingType,
+      isConfirmed,
+      isAnomaly,
+      isFailure,
+      input,
+      country,
+      date: formattedDate,
+      probe_asn: formattedProbeAsn,
+      intl,
+      isEmbeddedView,
+    }),
     [
       test_name,
       rawMeasurement,
-      scores,
+      parsedScores,
       analysisOutcome,
       isConfirmed,
       isAnomaly,
@@ -310,6 +253,20 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
     ],
   )
 
+  const { status, statusIcon, statusLabel, info } = useMemo(
+    () => getMeasurementHeroProps(testContext),
+    [testContext],
+  )
+  const { summaryText, headMetadata } = useMemo(
+    () => getMeasurementSummary(testContext),
+    [testContext],
+  )
+
+  const color =
+    isFailure === true
+      ? pageColors.error
+      : (pageColors[status] ?? pageColors.default)
+
   return (
     <EmbeddedViewContext.Provider value={isEmbeddedView}>
       <Head>
@@ -322,19 +279,19 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
       ) : (
         <>
           {error && (
-            <div className="flex-1 flex justify-center items-center bg-gray-100 border-t-[62px] border-blue-500">
+            <FullPageStatus>
               <div className="bg-gray-100 p-4 my-6">{error.message}</div>
-            </div>
+            </FullPageStatus>
           )}
           {isPageLoading && (
-            <div className="flex-1 flex justify-center items-center bg-gray-100 border-t-[62px] border-blue-500 min-h-screen">
+            <FullPageStatus className="min-h-screen">
               <div className="flex flex-col items-center gap-4">
                 <SpinLoader />
                 <div className="text-gray-500">
                   {intl.formatMessage({ id: 'General.Loading' })}
                 </div>
               </div>
-            </div>
+            </FullPageStatus>
           )}
           {hasMeasurementData && !isPageLoading && (
             <>
@@ -346,14 +303,14 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
                 color={color}
                 country={country}
                 verification_status={verification_status}
-                isPreliminary={!!analysisOutcome?.isPreliminary}
+                isPreliminary={isPreliminary}
                 hero={
                   <Hero
                     status={status}
                     icon={statusIcon}
                     label={statusLabel}
                     info={info}
-                    isPreliminary={!!analysisOutcome?.isPreliminary}
+                    isPreliminary={isPreliminary}
                   />
                 }
                 onVerifyClick={() => setShowModal(true)}
@@ -380,7 +337,6 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
                 <DetailsHeader
                   testName={test_name}
                   runtime={rawMeasurement?.test_runtime}
-                  url={`measurement/${measurement_uid}`}
                 />
                 {summaryText && (
                   <SummaryText
@@ -420,15 +376,12 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
                       : commonDetailsFromRaw(rawMeasurement)
                   }
                 />
-                <RawMeasurement
-                  measurementUid={measurement_uid}
-                  fetcher={measurementFetcher}
-                />
+                <RawMeasurement measurementUid={measurement_uid} />
                 {analysisSwrKey && (
                   <LazyDetailsBox
                     title="Analysis"
                     swrKey={analysisSwrKey}
-                    fetcher={measurementFetcher}
+                    fetcher={fetchJSON}
                   >
                     {(data) => (
                       <pre className="whitespace-pre-wrap break-all m-0">

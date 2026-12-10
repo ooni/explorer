@@ -4,9 +4,15 @@ type AccessPointStatusProps = {
   icon?: React.ReactNode
   label: React.ReactNode
   ok?: boolean
+  // Defaults to OK / Failed / Unknown depending on `ok`
   content?: React.ReactNode
-  width?: number
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'content'>
+
+const defaultContentId = (ok?: boolean) => {
+  if (ok === true) return 'General.OK'
+  if (ok === false) return 'General.Failed'
+  return 'Measurement.Details.Endpoint.Status.Unknown'
+}
 
 const AccessPointStatus = ({
   icon,
@@ -14,28 +20,18 @@ const AccessPointStatus = ({
   ok,
   content,
   ...props
-}: AccessPointStatusProps) => {
-  if (content === undefined) {
-    if (ok === true) {
-      content = <FormattedMessage id="General.OK" />
-    } else if (ok === false) {
-      content = <FormattedMessage id="General.Failed" />
-    } else {
-      content = (
-        <FormattedMessage id="Measurement.Details.Endpoint.Status.Unknown" />
-      )
-    }
-  }
-
-  return (
-    <div {...props}>
-      {icon}
-      <div className="font-bold text-xs">{label}</div>
-      <div className={`${!ok && 'text-yellow-1000'} text-2xl font-extralight`}>
-        {content}
-      </div>
+}: AccessPointStatusProps) => (
+  <div {...props}>
+    {icon}
+    <div className="font-bold text-xs">{label}</div>
+    <div className={`${ok ? '' : 'text-yellow-1000'} text-2xl font-extralight`}>
+      {content === undefined ? (
+        <FormattedMessage id={defaultContentId(ok)} />
+      ) : (
+        content
+      )}
     </div>
-  )
-}
+  </div>
+)
 
 export default AccessPointStatus

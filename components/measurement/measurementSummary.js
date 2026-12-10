@@ -5,24 +5,16 @@ import { hostnameFromUrl } from 'utils'
 
 import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
 import ConditionalWrapper from '../ConditionalWrapper'
+import {
+  formatBlockingReason,
+  getOptimalVideoQuality,
+  hasHeaderTampering,
+  isDashFailed,
+  isFacebookMessengerWorking,
+  isSignalBlocked,
+} from './testKeys'
 
 const messages = defineMessages({
-  'blockingReason.http-diff': {
-    id: 'Measurement.SummaryText.Websites.Anomaly.BlockingReason.HTTP-diff',
-    defaultMessage: '',
-  },
-  'blockingReason.http-failure': {
-    id: 'Measurement.SummaryText.Websites.Anomaly.BlockingReason.HTTP-failure',
-    defaultMessage: '',
-  },
-  'blockingReason.dns': {
-    id: 'Measurement.SummaryText.Websites.Anomaly.BlockingReason.DNS',
-    defaultMessage: '',
-  },
-  'blockingReason.tcp_ip': {
-    id: 'Measurement.SummaryText.Websites.Anomaly.BlockingReason.TCP',
-    defaultMessage: '',
-  },
   webConnectivityConfirmed: {
     id: 'Measurement.Metadata.WebConnectivity.ConfirmedBlocked',
     defaultMessage: '{hostname} was blocked in {country}',
@@ -137,6 +129,15 @@ const messages = defineMessages({
 
 const unformatted = (message) => ({ message, formatted: false })
 
+// Summary given as a message id, which `SummaryText` formats with the common
+// values, plus the matching head metadata message
+const summary = (summaryText, metadataMessage) => ({
+  summaryText,
+  headMetadata: unformatted(metadataMessage),
+})
+
+const noSummary = { summaryText: null, headMetadata: null }
+
 const getSearchHref = (input) =>
   `${process.env.NEXT_PUBLIC_EXPLORER_URL}/search?input=${input}`
 
@@ -178,7 +179,7 @@ const getWebConnectivitySummary = ({
   const { accessible, blocking } = measurement?.test_keys ?? {}
   const isAccessible = status ? status === 'reachable' : accessible
   const isDown = status ? status === 'down' : blocking === false
-  const hostname = input ? hostnameFromUrl(input) : input
+  const hostname = hostnameFromUrl(input)
   const values = {
     date,
     WebsiteURL: <UrlWrapper href={input} />,
@@ -191,35 +192,24 @@ const getWebConnectivitySummary = ({
     message: intl.formatMessage(message, { date, hostname, country, ...extra }),
     formatted: true,
   })
+  const websitesSummary = (id, metadataMessage) => ({
+    summaryText: <FormattedMessage id={id} values={values} />,
+    headMetadata: metadataMessage ? formatted(metadataMessage) : null,
+  })
 
   if (isFailure) {
-    return {
-      summaryText: (
-        <FormattedMessage
-          id="Measurement.SummaryText.Websites.Failed"
-          values={values}
-        />
-      ),
-      headMetadata: null,
-    }
+    return websitesSummary('Measurement.SummaryText.Websites.Failed')
   }
 
   if (isConfirmed) {
-    return {
-      summaryText: (
-        <FormattedMessage
-          id="Measurement.SummaryText.Websites.ConfirmedBlocked"
-          values={values}
-        />
-      ),
-      headMetadata: formatted(messages.webConnectivityConfirmed),
-    }
+    return websitesSummary(
+      'Measurement.SummaryText.Websites.ConfirmedBlocked',
+      messages.webConnectivityConfirmed,
+    )
   }
 
   if (isAnomaly) {
-    const blockingReason = blockingType ?? blocking ?? null
-    const reasonMessage = messages[`blockingReason.${blockingReason}`]
-    const reason = reasonMessage ? intl.formatMessage(reasonMessage) : null
+    const reason = formatBlockingReason(intl, blockingType, blocking)
     return {
       summaryText: (
         <FormattedMessage
@@ -243,86 +233,37 @@ const getWebConnectivitySummary = ({
   }
 
   if (isAccessible) {
-    return {
-      summaryText: (
-        <FormattedMessage
-          id="Measurement.SummaryText.Websites.Accessible"
-          values={values}
-        />
-      ),
-      headMetadata: formatted(messages.webConnectivityAccessible),
-    }
+    return websitesSummary(
+      'Measurement.SummaryText.Websites.Accessible',
+      messages.webConnectivityAccessible,
+    )
   }
 
   if (isDown) {
     // When not accessible, but also not blocking, it must be down
-    return {
-      summaryText: (
-        <FormattedMessage
-          id="Measurement.SummaryText.Websites.Down"
-          values={values}
-        />
-      ),
-      headMetadata: formatted(messages.webConnectivityDown),
-    }
+    return websitesSummary(
+      'Measurement.SummaryText.Websites.Down',
+      messages.webConnectivityDown,
+    )
   }
 
   // Fallback condition to handle older measurements not present in fastpath
   // See: https://github.com/ooni/explorer/issues/426#issuecomment-612094244
-  return {
-    summaryText: (
-      <FormattedMessage
-        id="Measurement.SummaryText.Websites.Failed"
-        values={values}
-      />
-    ),
-    headMetadata: formatted(messages.webConnectivityFailed),
-  }
-}
-
-/*
- * This table is derived from:
- * https://support.google.com/youtube/answer/1722171?hl=en-GB
- * Note: we use SFR rather than HFR because SFR is more common
- */
-const minimumBitrateForVideo = [
-  { sfr_min_bitrate: 600, type: '240p' },
-  { sfr_min_bitrate: 1000, type: '360p' },
-  { sfr_min_bitrate: 2500, type: '480p' },
-  { sfr_min_bitrate: 5000, type: '720p (HD)' },
-  { sfr_min_bitrate: 8000, type: '1080p (full HD)' },
-  { sfr_min_bitrate: 16000, type: '1440p (2k)' },
-  { sfr_min_bitrate: 35000, type: '2160p (4k)' },
-]
-
-const getOptimalQualityForBitrate = (medianBitrate) => {
-  let optimalQuality = minimumBitrateForVideo[0]
-  for (const rate of minimumBitrateForVideo) {
-    if (medianBitrate >= rate.sfr_min_bitrate) {
-      optimalQuality = rate
-    }
-  }
-  return optimalQuality
+  return websitesSummary(
+    'Measurement.SummaryText.Websites.Failed',
+    messages.webConnectivityFailed,
+  )
 }
 
 const getDashSummary = ({ measurement, country, intl }) => {
   const testKeys = measurement?.test_keys ?? {}
-
-  if (
-    testKeys.failure === true ||
-    typeof testKeys.simple === 'undefined' ||
-    typeof testKeys.receiver_data === 'undefined'
-  ) {
-    return { summaryText: null, headMetadata: null }
-  }
+  if (isDashFailed(testKeys)) return noSummary
 
   return {
     summaryText: null,
     headMetadata: {
       message: intl.formatMessage(messages.dash, {
-        videoQuality: getOptimalQualityForBitrate(
-          testKeys.simple.median_bitrate,
-        ).type,
+        videoQuality: getOptimalVideoQuality(testKeys.simple.median_bitrate),
         speed: (testKeys.simple.median_bitrate / 1000).toFixed(2),
         country,
       }),
@@ -354,12 +295,10 @@ const getWhatsAppSummary = ({ measurement, scores, isAnomaly }) => {
     }
   }
 
-  return {
+  return summary(
     summaryText,
-    headMetadata: unformatted(
-      isAnomaly ? messages.whatsappUnReachable : messages.whatsappReachable,
-    ),
-  }
+    isAnomaly ? messages.whatsappUnReachable : messages.whatsappReachable,
+  )
 }
 
 const getTelegramSummary = ({ measurement, isAnomaly }) => {
@@ -386,39 +325,31 @@ const getTelegramSummary = ({ measurement, isAnomaly }) => {
 
   const isReachable = webOK && desktopOK && !isAnomaly
 
-  return {
+  return summary(
     summaryText,
-    headMetadata: unformatted(
-      isReachable ? messages.telegramReachable : messages.telegramUnReachable,
-    ),
-  }
+    isReachable ? messages.telegramReachable : messages.telegramUnReachable,
+  )
 }
 
-const getSignalSummary = ({ measurement }) => {
-  const blocked = measurement?.test_keys?.signal_backend_status === 'blocked'
-
-  return {
-    summaryText: blocked
-      ? 'Measurement.Details.SummaryText.Signal.Blocked'
-      : 'Measurement.Details.SummaryText.Signal.Reachable',
-    headMetadata: unformatted(
-      blocked ? messages.signalBlocked : messages.signalReachable,
-    ),
-  }
-}
+const getSignalSummary = ({ measurement }) =>
+  isSignalBlocked(measurement?.test_keys)
+    ? summary(
+        'Measurement.Details.SummaryText.Signal.Blocked',
+        messages.signalBlocked,
+      )
+    : summary(
+        'Measurement.Details.SummaryText.Signal.Reachable',
+        messages.signalReachable,
+      )
 
 const getFacebookMessengerSummary = ({ measurement, intl }) => {
   const testKeys = measurement?.test_keys ?? {}
-  const isWorking =
-    testKeys.facebook_dns_blocking === false &&
-    testKeys.facebook_tcp_blocking === false
 
-  if (isWorking) {
-    return {
-      summaryText:
-        'Measurement.Details.SummaryText.FacebookMessenger.Reachable',
-      headMetadata: unformatted(messages.facebookMessengerReachable),
-    }
+  if (isFacebookMessengerWorking(testKeys)) {
+    return summary(
+      'Measurement.Details.SummaryText.FacebookMessenger.Reachable',
+      messages.facebookMessengerReachable,
+    )
   }
 
   const text = [
@@ -441,47 +372,38 @@ const getFacebookMessengerSummary = ({ measurement, intl }) => {
   }
 }
 
-const getHttpHeaderFieldManipulationSummary = ({ measurement }) => {
-  const tampering = measurement?.test_keys?.tampering ?? {}
-  const isAnomaly = Object.keys(tampering).some(
-    (key) => tampering[key] === true,
-  )
+const getHttpHeaderFieldManipulationSummary = ({ measurement }) =>
+  hasHeaderTampering(measurement?.test_keys)
+    ? summary(
+        'Measurement.HTTPHeaderManipulation.MiddleBoxesDetected.SummaryText',
+        messages.httpHeaderManipulationMiddleboxes,
+      )
+    : summary(
+        'Measurement.HTTPHeaderManipulation.NoMiddleBoxes.SummaryText',
+        messages.httpHeaderManipulationNoMiddleboxes,
+      )
 
-  return {
-    summaryText: isAnomaly
-      ? 'Measurement.HTTPHeaderManipulation.MiddleBoxesDetected.SummaryText'
-      : 'Measurement.HTTPHeaderManipulation.NoMiddleBoxes.SummaryText',
-    headMetadata: unformatted(
-      isAnomaly
-        ? messages.httpHeaderManipulationMiddleboxes
-        : messages.httpHeaderManipulationNoMiddleboxes,
-    ),
-  }
-}
+const getHttpInvalidRequestLineSummary = ({ measurement }) =>
+  measurement?.test_keys?.tampering === true
+    ? summary(
+        'Measurement.HTTPInvalidReqLine.MiddleboxesDetected.SummaryText',
+        messages.httpInvalidReqLineMiddleboxes,
+      )
+    : summary(
+        'Measurement.HTTPInvalidReqLine.NoMiddleBoxes.SummaryText',
+        messages.httpInvalidReqLineNoMiddleboxes,
+      )
 
-const getHttpInvalidRequestLineSummary = ({ measurement }) => {
-  const isAnomaly = measurement?.test_keys?.tampering === true
-
-  return {
-    summaryText: isAnomaly
-      ? 'Measurement.HTTPInvalidReqLine.MiddleboxesDetected.SummaryText'
-      : 'Measurement.HTTPInvalidReqLine.NoMiddleBoxes.SummaryText',
-    headMetadata: unformatted(
-      isAnomaly
-        ? messages.httpInvalidReqLineMiddleboxes
-        : messages.httpInvalidReqLineNoMiddleboxes,
-    ),
-  }
-}
-
-const getVanillaTorSummary = ({ isAnomaly }) => ({
-  summaryText: isAnomaly
-    ? 'Measurement.Details.SummaryText.TorVanilla.Blocked'
-    : 'Measurement.Details.SummaryText.TorVanilla.Reachable',
-  headMetadata: unformatted(
-    isAnomaly ? messages.vanillaTorUnReachable : messages.vanillaTorReachable,
-  ),
-})
+const getVanillaTorSummary = ({ isAnomaly }) =>
+  isAnomaly
+    ? summary(
+        'Measurement.Details.SummaryText.TorVanilla.Blocked',
+        messages.vanillaTorUnReachable,
+      )
+    : summary(
+        'Measurement.Details.SummaryText.TorVanilla.Reachable',
+        messages.vanillaTorReachable,
+      )
 
 const getTorSummary = ({ isAnomaly, isFailure }) => {
   // https://github.com/ooni/spec/blob/master/nettests/ts-023-tor.md#possible-conclusions
@@ -492,51 +414,63 @@ const getTorSummary = ({ isAnomaly, isFailure }) => {
     summaryText = 'Measurement.Details.SummaryText.Tor.Blocked'
   }
 
-  return { summaryText, headMetadata: unformatted(messages.tor) }
+  return summary(summaryText, messages.tor)
 }
 
 const getPsiphonSummary = ({ measurement }) => {
   const { failure, bootstrap_time } = measurement?.test_keys ?? {}
 
   if (failure) {
-    return {
-      summaryText:
-        bootstrap_time === 0
-          ? 'Measurement.Details.SummaryText.Psiphon.BootstrappingError'
-          : 'Measurement.Details.SummaryText.Psiphon.Blocked',
-      headMetadata: unformatted(messages.psiphonUnReachable),
-    }
+    return summary(
+      bootstrap_time === 0
+        ? 'Measurement.Details.SummaryText.Psiphon.BootstrappingError'
+        : 'Measurement.Details.SummaryText.Psiphon.Blocked',
+      messages.psiphonUnReachable,
+    )
   }
 
-  return {
-    summaryText: 'Measurement.Details.SummaryText.Psiphon.OK',
-    headMetadata: unformatted(messages.psiphonReachable),
-  }
+  return summary(
+    'Measurement.Details.SummaryText.Psiphon.OK',
+    messages.psiphonReachable,
+  )
 }
 
 const getTorSnowflakeSummary = ({ isAnomaly, isFailure }) => {
   if (isFailure) {
-    return {
-      summaryText: 'Measurement.Details.SummaryText.TorSnowflake.Error',
-      headMetadata: unformatted(messages.torSnowflakeError),
-    }
+    return summary(
+      'Measurement.Details.SummaryText.TorSnowflake.Error',
+      messages.torSnowflakeError,
+    )
   }
   if (isAnomaly) {
-    return {
-      summaryText: 'Measurement.Details.SummaryText.TorSnowflake.Blocked',
-      headMetadata: unformatted(messages.torSnowflakeUnReachable),
-    }
+    return summary(
+      'Measurement.Details.SummaryText.TorSnowflake.Blocked',
+      messages.torSnowflakeUnReachable,
+    )
   }
-  return {
-    summaryText: 'Measurement.Details.SummaryText.TorSnowflake.OK',
-    headMetadata: unformatted(messages.torSnowflakeReachable),
-  }
+  return summary(
+    'Measurement.Details.SummaryText.TorSnowflake.OK',
+    messages.torSnowflakeReachable,
+  )
 }
 
-const getNdtSummary = () => ({
-  summaryText: null,
-  headMetadata: unformatted(messages.ndt),
-})
+const getNdtSummary = () => summary(null, messages.ndt)
+
+const summaryBuilders = {
+  web_connectivity: getWebConnectivitySummary,
+  dash: getDashSummary,
+  ndt: getNdtSummary,
+  whatsapp: getWhatsAppSummary,
+  facebook_messenger: getFacebookMessengerSummary,
+  telegram: getTelegramSummary,
+  signal: getSignalSummary,
+  http_header_field_manipulation: getHttpHeaderFieldManipulationSummary,
+  http_invalid_request_line: getHttpInvalidRequestLineSummary,
+  vanilla_tor: getVanillaTorSummary,
+  psiphon: getPsiphonSummary,
+  tor: getTorSummary,
+  torsf: getTorSnowflakeSummary,
+}
 
 /**
  * Builds the localised summary paragraph and the social/head metadata for a
@@ -544,67 +478,7 @@ const getNdtSummary = () => ({
  * `SummaryText` with the common values), a function returning ready text, a
  * React element, or null when the test has nothing to say.
  */
-export const getMeasurementSummary = ({
-  testName,
-  measurement,
-  scores,
-  status,
-  blockingType,
-  isConfirmed,
-  isAnomaly,
-  isFailure,
-  input,
-  country,
-  date,
-  probe_asn,
-  intl,
-  isEmbeddedView,
-}) => {
-  const common = {
-    testName,
-    measurement,
-    scores,
-    status,
-    blockingType,
-    isConfirmed,
-    isAnomaly,
-    isFailure,
-    input,
-    country,
-    date,
-    probe_asn,
-    intl,
-    isEmbeddedView,
-  }
-
-  switch (testName) {
-    case 'web_connectivity':
-      return getWebConnectivitySummary(common)
-    case 'dash':
-      return getDashSummary(common)
-    case 'ndt':
-      return getNdtSummary(common)
-    case 'whatsapp':
-      return getWhatsAppSummary(common)
-    case 'facebook_messenger':
-      return getFacebookMessengerSummary(common)
-    case 'telegram':
-      return getTelegramSummary(common)
-    case 'signal':
-      return getSignalSummary(common)
-    case 'http_header_field_manipulation':
-      return getHttpHeaderFieldManipulationSummary(common)
-    case 'http_invalid_request_line':
-      return getHttpInvalidRequestLineSummary(common)
-    case 'vanilla_tor':
-      return getVanillaTorSummary(common)
-    case 'psiphon':
-      return getPsiphonSummary(common)
-    case 'tor':
-      return getTorSummary(common)
-    case 'torsf':
-      return getTorSnowflakeSummary(common)
-    default:
-      return { summaryText: null, headMetadata: null }
-  }
+export const getMeasurementSummary = (context) => {
+  const buildSummary = summaryBuilders[context.testName]
+  return buildSummary ? buildSummary(context) : noSummary
 }

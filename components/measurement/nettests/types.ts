@@ -1,10 +1,7 @@
-export type LegacyMeasurement = {
-  test_name?: string
-  test_keys?: Record<string, unknown> | null
-}
+import type { RawMeasurementData } from '../types'
 
 export type LegacyDetailsProps = {
-  measurement: LegacyMeasurement
+  measurement: RawMeasurementData
   isAnomaly: boolean
   isFailure: boolean
 }

@@ -1,6 +1,7 @@
 import { useIntl } from 'react-intl'
 import { DetailsBoxTable, type DetailsBoxTableItem } from './DetailsBox'
 import type { WebObservation } from './observations/types'
+import type { RawMeasurementData } from './types'
 
 export type CommonDetailsFields = {
   software_name?: string | null
@@ -11,24 +12,6 @@ export type CommonDetailsFields = {
   resolver_asn?: string | number | null
   resolver_ip?: string | null
   resolver_network_name?: string | null
-}
-
-export type RawMeasurement = {
-  software_name?: string | null
-  software_version?: string | null
-  annotations?: {
-    engine_name?: string | null
-    engine_version?: string | null
-    platform?: string | null
-    [key: string]: unknown
-  } | null
-  resolver_asn?: string | number | null
-  resolver_ip?: string | null
-  resolver_network_name?: string | null
-  probe_network_name?: string | null
-  test_runtime?: number | null
-  test_name?: string
-  test_keys?: Record<string, unknown> | null
 }
 
 export function commonDetailsFromObservation(
@@ -48,7 +31,7 @@ export function commonDetailsFromObservation(
 }
 
 export function commonDetailsFromRaw(
-  m?: RawMeasurement | null,
+  m?: RawMeasurementData | null,
 ): CommonDetailsFields {
   if (!m) return {}
   return {
@@ -97,34 +80,29 @@ const CommonDetails = ({
   const unavailable = intl.formatMessage({
     id: 'Measurement.CommonDetails.Value.Unavailable',
   })
+  const row = (name: string, value?: string | number | null) => ({
+    label: label(name),
+    value: value || unavailable,
+  })
 
   const showResolver = Boolean(
     resolver_asn || resolver_ip || resolver_network_name,
   )
   const resolverItems = [
-    { label: label('ResolverASN'), value: resolver_asn ?? unavailable },
-    { label: label('ResolverIP'), value: resolver_ip ?? unavailable },
-    {
-      label: label('ResolverNetworkName'),
-      value: resolver_network_name ?? unavailable,
-    },
+    row('ResolverASN', resolver_asn),
+    row('ResolverIP', resolver_ip),
+    row('ResolverNetworkName', resolver_network_name),
   ]
 
   const showDetails = Boolean(
     platform && software_name && software_version && engine_name,
   )
   const detailsItems = [
-    { label: label('MsmtID'), value: measurementUid ?? unavailable },
-    { label: label('ReportID'), value: reportId ?? unavailable },
-    { label: label('Platform'), value: platform || unavailable },
-    {
-      label: label('Software'),
-      value: withVersion(software_name, software_version) || unavailable,
-    },
-    {
-      label: label('Engine'),
-      value: withVersion(engine_name, engine_version) || unavailable,
-    },
+    row('MsmtID', measurementUid),
+    row('ReportID', reportId),
+    row('Platform', platform),
+    row('Software', withVersion(software_name, software_version)),
+    row('Engine', withVersion(engine_name, engine_version)),
   ]
 
   return (

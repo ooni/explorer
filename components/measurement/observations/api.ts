@@ -1,19 +1,9 @@
+import { fetchJSON, ooniApiUrl } from '../api'
 import type {
   AggregationEntry,
   CtrlGroundTruthEntry,
   WebObservation,
 } from './types'
-
-const apiUrl = (path: string): string => `/api/ooni${path}`
-
-async function getJSON<T>(fullUrl: string): Promise<T> {
-  const r = await fetch(fullUrl)
-  if (!r.ok) {
-    const body = await r.json().catch(() => null)
-    throw new Error(body?.detail || `${r.status} ${r.statusText}`)
-  }
-  return r.json()
-}
 
 // A report may bundle several measurements, so rows are filtered down to the
 // requested measurement client-side as well.
@@ -24,12 +14,11 @@ export async function fetchObservations(
   const maxPages = 10
   const rows: WebObservation[] = []
   for (let page = 0; page < maxPages; page++) {
-    const q = new URLSearchParams({
-      limit: String(limit),
-      offset: String(page * limit),
-    })
-    const data = await getJSON<{ results: WebObservation[] }>(
-      apiUrl(`/v1/observations/${measurementUid}?${q}`),
+    const data = await fetchJSON<{ results: WebObservation[] }>(
+      ooniApiUrl(`/v1/observations/${measurementUid}`, {
+        limit: String(limit),
+        offset: String(page * limit),
+      }),
     )
     rows.push(
       ...data.results.filter((r) => r.measurement_uid === measurementUid),
@@ -46,8 +35,8 @@ export async function fetchCtrlGroundTruth(
 ): Promise<CtrlGroundTruthEntry[]> {
   const q = new URLSearchParams({ since, until })
   for (const h of hostnames) q.append('hostname', h)
-  const data = await getJSON<{ results: CtrlGroundTruthEntry[] }>(
-    apiUrl(`/v1/aggregation/observations/ctrl?${q}`),
+  const data = await fetchJSON<{ results: CtrlGroundTruthEntry[] }>(
+    ooniApiUrl('/v1/aggregation/observations/ctrl', q),
   )
   return data.results
 }
@@ -79,8 +68,8 @@ export async function fetchAggregatedObservations(
   if (p.resolverASN !== undefined) {
     q.append('resolver_asn', String(p.resolverASN))
   }
-  const data = await getJSON<{ results: AggregationEntry[] }>(
-    apiUrl(`/v1/aggregation/observations?${q}`),
+  const data = await fetchJSON<{ results: AggregationEntry[] }>(
+    ooniApiUrl('/v1/aggregation/observations', q),
   )
   return data.results
 }

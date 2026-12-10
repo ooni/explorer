@@ -2,30 +2,18 @@ import { useIntl } from 'react-intl'
 
 type StepState = 'complete' | 'active' | 'pending'
 
-const StepDot = ({ state }: { state: StepState }) => {
-  if (state === 'complete') {
-    return (
-      <span
-        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-white"
-        aria-hidden
-      />
-    )
-  }
-  if (state === 'active') {
-    return (
-      <span
-        className="inline-block h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-white/80"
-        aria-hidden
-      />
-    )
-  }
-  return (
-    <span
-      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-transparent"
-      aria-hidden
-    />
-  )
+const stepDotClass: Record<StepState, string> = {
+  complete: 'bg-white',
+  active: 'animate-pulse bg-white/80',
+  pending: 'border border-white bg-transparent',
 }
+
+const StepDot = ({ state }: { state: StepState }) => (
+  <span
+    className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${stepDotClass[state]}`}
+    aria-hidden
+  />
+)
 
 const Connector = ({ dashed }: { dashed?: boolean }) => (
   <span

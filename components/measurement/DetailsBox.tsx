@@ -1,8 +1,8 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import SpinLoader from 'components/vendor/SpinLoader'
+import { type ReactNode, useCallback, useState } from 'react'
 import { MdExpandLess } from 'react-icons/md'
 import useSWR, { type Fetcher, type Key, type SWRConfiguration } from 'swr'
 import { twMerge } from 'tailwind-merge'
-import SpinLoader from 'components/vendor/SpinLoader'
 
 type DetailsBoxProps = {
   title?: ReactNode
@@ -104,63 +104,29 @@ type LazyDetailsBoxProps<Data = unknown, SWRKey extends Key = Key> = {
  * `children` is a render function `(data) => node`.
  */
 export const LazyDetailsBox = <Data, SWRKey extends Key = Key>({
-  title,
   swrKey,
   fetcher,
-  className,
   swrOptions,
   children,
   ...rest
 }: LazyDetailsBoxProps<Data, SWRKey>) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const hasOpenedRef = useRef(false)
+  const [hasOpened, setHasOpened] = useState(false)
 
   const { data, error, isLoading } = useSWR(
-    hasOpenedRef.current ? swrKey : null,
+    hasOpened ? swrKey : null,
     fetcher,
-    {
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-      ...swrOptions,
-    },
+    { revalidateOnFocus: false, shouldRetryOnError: false, ...swrOptions },
   )
 
-  const onToggle = useCallback(() => {
-    hasOpenedRef.current = true
-    setIsOpen((open) => !open)
-  }, [])
-
   return (
-    <div
-      className={twMerge('border-2 border-gray-200 w-full my-8', className)}
-      {...rest}
-    >
-      {title && (
-        <div
-          className="flex justify-between font-bold text-lg cursor-pointer px-4 py-2 bg-gray-200 items-center"
-          onClick={onToggle}
-        >
-          {title}
-          <MdExpandLess
-            className={`cursor-pointer bg-white rounded-[50%] transition-transform ${isOpen ? 'rotate-0' : 'rotate-180'}`}
-            size={36}
-          />
+    <DetailsBox collapsed onOpen={() => setHasOpened(true)} {...rest}>
+      {isLoading && (
+        <div className="flex justify-center py-4">
+          <SpinLoader />
         </div>
       )}
-      <div
-        className={twMerge(
-          'p-4 flex-wrap overflow-x-auto text-sm',
-          isOpen ? 'block' : 'hidden',
-        )}
-      >
-        {isLoading && (
-          <div className="flex justify-center py-4">
-            <SpinLoader />
-          </div>
-        )}
-        {error && <div>{error.message || 'Failed to load content'}</div>}
-        {!isLoading && !error && data != null && children(data)}
-      </div>
-    </div>
+      {error && <div>{error.message || 'Failed to load content'}</div>}
+      {!isLoading && !error && data != null && children(data)}
+    </DetailsBox>
   )
 }

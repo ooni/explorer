@@ -1,10 +1,10 @@
 import SpinLoader from 'components/vendor/SpinLoader'
 import { legacyDetailsFor } from './nettests'
-import type { LegacyMeasurement } from './nettests/types'
+import type { RawMeasurementData } from './types'
 
 type LegacyDetailsViewProps = {
   testName?: string | null
-  measurement?: LegacyMeasurement | null
+  measurement?: RawMeasurementData | null
   isAnomaly: boolean
   isFailure: boolean
   isLoading: boolean

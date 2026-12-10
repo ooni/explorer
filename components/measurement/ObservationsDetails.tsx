@@ -16,18 +16,12 @@ type ObservationsDetailsProps = {
   probeAsn: number | string
 }
 
-const ctrlFetcher = ([, hostKey, since, until]: [
+const ctrlFetcher = ([, hostnames, since, until]: [
+  string,
+  string[],
   string,
   string,
-  string,
-  string,
-]) => fetchCtrlGroundTruth(hostKey.split(','), since, until)
-
-const Message = ({ id }: { id: string }) => (
-  <div className="my-8 text-gray-600">
-    <FormattedMessage id={id} />
-  </div>
-)
+]) => fetchCtrlGroundTruth(hostnames, since, until)
 
 const ObservationsDetails = ({
   observations,
@@ -54,12 +48,7 @@ const ObservationsDetails = ({
   // once the observations are in
   const { data: ctrl, isLoading: isCtrlLoading } = useSWR(
     hostnames.length > 0
-      ? [
-          'observations-ctrl',
-          hostnames.join(','),
-          ctrlRange.since,
-          ctrlRange.until,
-        ]
+      ? ['observations-ctrl', hostnames, ctrlRange.since, ctrlRange.until]
       : null,
     ctrlFetcher,
     { revalidateOnFocus: false, shouldRetryOnError: false },
@@ -77,13 +66,12 @@ const ObservationsDetails = ({
 
   const probeASN = Number(String(probeAsn).replace(/^AS/, ''))
 
-  if (isLoading) {
+  if (isLoading)
     return (
       <div className="flex justify-center my-8">
         <SpinLoader />
       </div>
     )
-  }
 
   if (error) {
     return (
@@ -99,7 +87,11 @@ const ObservationsDetails = ({
   // Only web observations are indexed, so tests outside that family legitimately
   // have nothing to show here
   if (groups.length === 0) {
-    return <Message id="Measurement.Observations.None" />
+    return (
+      <div className="my-8 text-gray-600">
+        <FormattedMessage id="Measurement.Observations.None" />
+      </div>
+    )
   }
 
   return (

@@ -1,8 +1,8 @@
 import dynamic from 'next/dynamic'
 import { useContext, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
-import type { Fetcher } from 'swr'
 import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
+import { fetchJSON, rawMeasurementUrl } from './api'
 import { LazyDetailsBox } from './DetailsBox'
 
 const LoadingRawData = () => {
@@ -14,22 +14,17 @@ const ReactJson = dynamic(() => import('@microlink/react-json-view'), {
   loading: LoadingRawData,
 })
 
-type RawMeasurementProps = {
-  measurementUid: string
-  fetcher: Fetcher<object, string>
-}
-
-const RawMeasurement = ({ measurementUid, fetcher }: RawMeasurementProps) => {
+const RawMeasurement = ({ measurementUid }: { measurementUid: string }) => {
   const intl = useIntl()
   const isEmbeddedView = useContext(EmbeddedViewContext)
   const [collapsed, setCollapsed] = useState<number>(1)
 
-  const rawMsmtUrl = `/api/ooni/v1/raw_measurement?measurement_uid=${encodeURIComponent(measurementUid)}`
+  const rawMsmtUrl = rawMeasurementUrl(measurementUid)
 
   return (
     <LazyDetailsBox
       swrKey={rawMsmtUrl}
-      fetcher={fetcher}
+      fetcher={fetchJSON<object>}
       title={
         <div className="flex flex-1 justify-between flex-col md:flex-row items-center bg-gray-200">
           <div>

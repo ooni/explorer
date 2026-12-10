@@ -8,7 +8,7 @@ import { useContext } from 'react'
 import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
 import TestGroupBadge from '../Badge'
 
-const DetailsHeader = ({ testName, runtime, notice, url }) => {
+const DetailsHeader = ({ testName, runtime, notice }) => {
   const metadata = getTestMetadata(testName)
   const isEmbeddedView = useContext(EmbeddedViewContext)
 
