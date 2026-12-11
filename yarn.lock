@@ -1790,10 +1790,10 @@ bluebird@3.7.2:
   resolved "https://registry.yarnpkg.com/bluebird/-/bluebird-3.7.2.tgz#9f229c15be272454ffa973ace0dbee79a1b0c36f"
   integrity sha512-XpNj6GDQzdfW+r2Wnn7xiSAd7TM3jzkxGXBGTtWKuSXv1xUV+azxAm8jdWZN06QTQk+2N2XB9jRDkvbmQmcRtg==
 
-botid@^1.5.14:
-  version "1.5.14"
-  resolved "https://registry.yarnpkg.com/botid/-/botid-1.5.14.tgz#0ed7b2b077c7db68b778290d28b7b594d8e83a76"
-  integrity sha512-pnT8xJ8U6mRV2EIrQGI7hxxA8P7J4xqa9Z1EdT7hDKKtWeZXYVKvDg/mg8A9uK8K9b/DtOFtAsHm52kXpe/lqA==
+botid@^1.5.15:
+  version "1.5.15"
+  resolved "https://registry.yarnpkg.com/botid/-/botid-1.5.15.tgz#b58d1d18a97f68952d9464215c3bb1962ce56f8b"
+  integrity sha512-5tbD5C1YlNQFx+bQX0Qb3knmTcv8GuMRSpcKQ7wEM2mj7JOTu+JNQXIcWo5+qrrWCdfz2VLbpSLR5TMrK3VNmw==
 
 brace-expansion@^5.0.8:
   version "5.0.12"
