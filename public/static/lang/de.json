@@ -706,5 +706,7 @@
   "Home.ExploreBar.Type.domain": "Domain",
   "Home.ExploreBar.Type.theme": "Aufmachung",
   "MAT.Form.TimeGrainOption.year": "Jahr",
-  "Tests.TLSMiddlebox.Name": "TLS Middlebox Test"
+  "Tests.TLSMiddlebox.Name": "TLS Middlebox Test",
+  "Search.Blocked.Heading": "Die Suchergebnisse wurden nicht geladen",
+  "Search.Blocked.Description": "Diese Anfrage schien automatisiert zu sein, daher wurde die Suche nicht ausgeführt. Laden Sie die Seite neu, um es erneut zu versuchen."
 }
