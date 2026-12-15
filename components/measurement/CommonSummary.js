@@ -51,7 +51,7 @@ const VerificationStatusBadge = ({ status }) => {
   const { Icon, iconClass, label } = entry
   return (
     <div className="inline-flex gap-1.5 items-end mt-3">
-      <div className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1.5">
+      <div className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-3 py-1.5">
         <Icon className={`text-base shrink-0 ${iconClass}`} />
         <span className="text-sm font-bold text-white">
           {intl.formatMessage({ id: label })}
@@ -61,7 +61,7 @@ const VerificationStatusBadge = ({ status }) => {
         href={ANON_CREDENTIALS_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-end gap-0.5 text-white/70 underline hover:text-white"
+        className="inline-flex items-end gap-0.5 text-white/80 underline hover:text-white"
       >
         <span className="inline-block w-fit max-w-[16ch] text-balance text-xs leading-tight">
           {intl.formatMessage({

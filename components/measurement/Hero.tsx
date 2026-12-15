@@ -4,8 +4,6 @@ import { FaQuestion } from 'react-icons/fa'
 import { MdPriorityHigh, MdWarning } from 'react-icons/md'
 import { useIntl } from 'react-intl'
 
-import AnalysisProgressStepper from './AnalysisProgressStepper'
-
 interface HeroProps {
   status: string
   icon: React.ReactNode
@@ -64,12 +62,14 @@ const Hero = ({
       <div className="font-normal text-2xl">
         <div className="flex my-2 justify-center items-center">
           {icon} <div>{label}</div>
+          {isPreliminary && (
+            <span className="ms-3 rounded bg-black/30 px-2.5 py-1 text-sm font-semibold">
+              {intl.formatMessage({ id: 'Measurement.Hero.Preliminary' })}
+            </span>
+          )}
         </div>
       </div>
       {info && <div className="text-3xl font-light text-center">{info}</div>}
-      <div className="mt-2 flex justify-center">
-        <AnalysisProgressStepper isPreliminary={isPreliminary} />
-      </div>
     </div>
   )
 }
