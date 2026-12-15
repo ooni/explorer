@@ -36,7 +36,15 @@ const UnknownHostname = () => (
   <FormattedMessage id="Measurement.Observations.UnknownHostname" />
 )
 
-// "control: 3 ok · 1 failed" line shown under the probe's own result
+const targetTitle = (group: TargetGroup) => group.targetId ?? group.key
+
+export const targetAnchorId = (group: TargetGroup) =>
+  `target-${targetTitle(group).replace(/[^\w.-]/g, '-') || 'unknown'}`
+
+export const TargetName = ({ group }: { group: TargetGroup }) => (
+  <>{targetTitle(group) || <UnknownHostname />}</>
+)
+
 const CtrlCounts = ({
   success,
   failure,
@@ -67,9 +75,6 @@ const CtrlCounts = ({
   )
 }
 
-// The control ground truth has no target_id, so everything here is keyed by
-// hostname: each probe answer is compared against the control entries of the
-// hostname it was observed on.
 interface CtrlByHostname {
   dnsIPs: Map<string, Set<string>> // hostname -> IPs in control DNS answers
   tlsConsistent: Map<string, Map<string, boolean>> // hostname -> ip -> ok
@@ -103,9 +108,6 @@ type AnswerStatus =
   | 'unknown'
   | null
 
-// How a probe DNS answer relates to the control ground truth of its hostname.
-// null when there is nothing to compare against (no answer, or the control
-// never measured this hostname) so we don't flag absence of data as anomaly.
 function answerConsistency(
   hostname: string,
   ip: string | null,
@@ -254,7 +256,6 @@ const DnsSection = ({
 
   if (group.dnsByResolver.length === 0 && group.ctrl.length === 0) return null
 
-  // Probe DNS answers per hostname, for the control-side comparison
   const probeIPsByHost = new Map<string, Set<string>>()
   for (const rg of group.dnsByResolver) {
     for (const q of rg.queries) {
@@ -789,12 +790,10 @@ const TargetSection = ({
   chartUntil: string
   isCtrlLoading: boolean
 }) => {
-  // The resolver the probe actually used, as annotated on the observations
   const resolverASN =
     group.observations.find((o) => o.resolver_asn != null)?.resolver_asn ?? null
 
-  const title = group.targetId ?? group.key
-  // Hostname list is redundant when it just repeats the section title
+  const title = targetTitle(group)
   const hostnamesLabel =
     group.hostnames.length > 0 &&
     !(group.hostnames.length === 1 && group.hostnames[0] === title)
@@ -802,12 +801,12 @@ const TargetSection = ({
       : null
 
   return (
-    <div>
-      <h2 className="text-lg font-semibold mt-8">
-        <span className="font-mono break-all">
-          {title || <UnknownHostname />}
-        </span>{' '}
-        <span className="text-sm font-normal text-gray-600">
+    <section id={targetAnchorId(group)} className="mt-10 scroll-mt-4">
+      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5 border-t-4 border-gray-900 pt-3.5">
+        <h2 className="font-mono text-3xl leading-tight font-bold break-all">
+          <TargetName group={group} />
+        </h2>
+        <span className="text-[15px] text-gray-700">
           {hostnamesLabel && (
             <>
               <span className="font-mono">{hostnamesLabel}</span> •{' '}
@@ -818,7 +817,7 @@ const TargetSection = ({
             values={{ count: group.observations.length }}
           />
         </span>
-      </h2>
+      </div>
       <DnsSection group={group} isCtrlLoading={isCtrlLoading} />
       <EndpointsSection group={group} />
       <StandaloneHttpSection group={group} />
@@ -829,7 +828,7 @@ const TargetSection = ({
         since={chartSince}
         until={chartUntil}
       />
-    </div>
+    </section>
   )
 }
 

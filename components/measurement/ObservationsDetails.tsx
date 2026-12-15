@@ -1,11 +1,14 @@
 import BlockText from 'components/BlockText'
 import SpinLoader from 'components/vendor/SpinLoader'
 import { useMemo } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 import useSWR from 'swr'
 import { fetchCtrlGroundTruth } from './observations/api'
 import { chartWindow, ctrlWindow, groupByTarget } from './observations/derive'
-import TargetSection from './observations/TargetSection'
+import TargetSection, {
+  TargetName,
+  targetAnchorId,
+} from './observations/TargetSection'
 import type { WebObservation } from './observations/types'
 
 type ObservationsDetailsProps = {
@@ -32,6 +35,7 @@ const ObservationsDetails = ({
   measurementStartTime,
   probeAsn,
 }: ObservationsDetailsProps) => {
+  const intl = useIntl()
   const hostnames = useMemo(
     () =>
       [
@@ -45,8 +49,6 @@ const ObservationsDetails = ({
     [measurementUid, measurementStartTime],
   )
 
-  // The control ground truth is keyed by hostname, so it can only be requested
-  // once the observations are in
   const { data: ctrl, isLoading: isCtrlLoading } = useSWR(
     hostnames.length > 0
       ? ['observations-ctrl', hostnames, ctrlRange.since, ctrlRange.until]
@@ -85,8 +87,6 @@ const ObservationsDetails = ({
     )
   }
 
-  // Observations are generated from new measurements once an hour, so a recent
-  // measurement may not have any yet
   if (groups.length === 0) {
     return (
       <BlockText className="my-8">
@@ -97,15 +97,38 @@ const ObservationsDetails = ({
 
   return (
     <div>
-      <p>
-        <FormattedMessage
-          id="Measurement.Observations.Summary"
-          values={{
-            observations: observations?.length ?? 0,
-            targets: groups.length,
-          }}
-        />
-      </p>
+      <nav className="max-w-[560px]">
+        <p className="pb-2.5 text-sm text-gray-700">
+          <FormattedMessage
+            id="Measurement.Observations.Summary"
+            values={{
+              observations: observations?.length ?? 0,
+              targets: groups.length,
+            }}
+          />
+        </p>
+        <ul className="list-none ps-0 border-b border-gray-300">
+          {groups.map((group) => (
+            <li
+              key={group.key}
+              className="flex items-baseline justify-between gap-4 border-t border-gray-300 py-2.5"
+            >
+              <a
+                href={`#${targetAnchorId(group)}`}
+                className="font-mono break-all"
+              >
+                <TargetName group={group} />
+              </a>
+              <span className="text-sm whitespace-nowrap text-gray-700">
+                <FormattedMessage
+                  id="Measurement.Observations.ObservationCount"
+                  values={{ count: group.observations.length }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </nav>
       {groups.map((group) => (
         <TargetSection
           key={group.key}
