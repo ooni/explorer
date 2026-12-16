@@ -16,7 +16,7 @@ import {
   type Measurement,
 } from 'components/measurement/measurement'
 import { useInterpretation } from 'components/measurement/nettests'
-import ObservationsDetails from 'components/measurement/ObservationsDetails'
+import Observations from 'components/measurement/observations/Observations'
 import RawMeasurement from 'components/measurement/RawMeasurement'
 import NotFound from 'components/NotFound'
 import type { GetServerSideProps } from 'next'
@@ -191,7 +191,7 @@ const MeasurementDetails = ({ measurement }: { measurement: Measurement }) => {
           </div>
         )}
         {measurement.usesObservations ? (
-          <ObservationsDetails measurement={measurement} />
+          <Observations measurement={measurement} />
         ) : (
           <LegacyDetails measurement={measurement} />
         )}
