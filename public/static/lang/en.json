@@ -89,6 +89,8 @@
   "Measurement.Observations.None": "Observations for this measurement are not available yet. New measurements are processed every hour, so please check back later.",
   "Measurement.Observations.Error": "Failed to load observations: {error}",
   "Measurement.Observations.ObservationCount": "{count, plural, one {# observation} other {# observations}}",
+  "Measurement.Observations.TargetPosition": "Target {position} of {total}",
+  "Measurement.Observations.BackToIndex": "Back to index",
   "Measurement.Observations.UnknownHostname": "(unknown hostname)",
   "Measurement.Observations.DnsQueries": "DNS queries",
   "Measurement.Observations.NoDnsQueries": "No DNS queries in this measurement.",

@@ -19,8 +19,8 @@ import LegacyDetails from 'components/measurement/LegacyDetails'
 import { getMeasurementHeroProps } from 'components/measurement/measurementHero'
 import { getMeasurementSummary } from 'components/measurement/measurementSummary'
 import { usesObservations } from 'components/measurement/nettests'
-import ObservationsDetails from 'components/measurement/ObservationsDetails'
 import { fetchObservations } from 'components/measurement/observations/api'
+import ObservationsDetails from 'components/measurement/ObservationsDetails'
 import RawMeasurement from 'components/measurement/RawMeasurement'
 import SummaryText from 'components/measurement/SummaryText'
 import NotFound from 'components/NotFound'
@@ -202,6 +202,7 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
 
   const hasMeasurementData =
     !!measurementData && Object.keys(measurementData).length > 0
+  const isNotFound = notFound || (!!measurementData && !hasMeasurementData)
   const isPageLoading = !error && isLoadingMeasurementData
 
   const analysisSwrKey = analysisUrl(measurementUid, measurement_start_time)
@@ -274,7 +275,7 @@ const Measurement = ({ isEmbeddedView, measurementUid, notFound = false }) => {
         <meta name="robots" content="noindex" />
       </Head>
 
-      {notFound ? (
+      {isNotFound ? (
         <NotFound title={intl.formatMessage({ id: 'Measurement.NotFound' })} />
       ) : (
         <>

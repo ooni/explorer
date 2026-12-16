@@ -1,11 +1,12 @@
 import BlockText from 'components/BlockText'
 import SpinLoader from 'components/vendor/SpinLoader'
 import { useMemo } from 'react'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { FormattedMessage } from 'react-intl'
 import useSWR from 'swr'
 import { fetchCtrlGroundTruth } from './observations/api'
 import { chartWindow, ctrlWindow, groupByTarget } from './observations/derive'
 import TargetSection, {
+  INDEX_ANCHOR_ID,
   TargetName,
   targetAnchorId,
 } from './observations/TargetSection'
@@ -35,7 +36,6 @@ const ObservationsDetails = ({
   measurementStartTime,
   probeAsn,
 }: ObservationsDetailsProps) => {
-  const intl = useIntl()
   const hostnames = useMemo(
     () =>
       [
@@ -97,7 +97,7 @@ const ObservationsDetails = ({
 
   return (
     <div>
-      <nav className="max-w-[560px]">
+      <nav id={INDEX_ANCHOR_ID} className="max-w-[560px] scroll-mt-4">
         <p className="pb-2.5 text-sm text-gray-700">
           <FormattedMessage
             id="Measurement.Observations.Summary"
@@ -129,10 +129,12 @@ const ObservationsDetails = ({
           ))}
         </ul>
       </nav>
-      {groups.map((group) => (
+      {groups.map((group, i) => (
         <TargetSection
           key={group.key}
           group={group}
+          position={i + 1}
+          total={groups.length}
           probeASN={probeASN}
           chartSince={chart.since}
           chartUntil={chart.until}

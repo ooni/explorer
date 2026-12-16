@@ -1,5 +1,5 @@
 import SpinLoader from 'components/vendor/SpinLoader'
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useId, useState } from 'react'
 import { MdExpandLess } from 'react-icons/md'
 import useSWR, { type Fetcher, type Key, type SWRConfiguration } from 'swr'
 import { twMerge } from 'tailwind-merge'
@@ -26,6 +26,7 @@ export const DetailsBox = ({
   ...rest
 }: DetailsBoxProps) => {
   const [isOpen, setIsOpen] = useState(!collapsed)
+  const bodyId = useId()
 
   const onToggle = useCallback(() => {
     if (!isOpen) onOpen?.()
@@ -34,24 +35,38 @@ export const DetailsBox = ({
 
   return (
     <div
-      className={twMerge('border-2 border-gray-200 w-full my-8', className)}
+      className={twMerge(
+        'rounded border border-gray-300 w-full my-8',
+        className,
+      )}
       {...rest}
     >
       {title && (
         <div
-          className="flex justify-between font-bold text-lg cursor-pointer px-4 py-2 bg-gray-200 items-center"
+          className="flex items-center gap-2.5 px-3.5 py-2.5 text-base font-semibold cursor-pointer"
           onClick={onToggle}
         >
           {title}
-          <MdExpandLess
-            className={`cursor-pointer bg-white rounded-[50%] transition-transform ${isOpen ? 'rotate-0' : 'rotate-180'}`}
-            size={36}
-          />
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={bodyId}
+            aria-label={typeof title === 'string' ? title : undefined}
+            className="ms-auto flex h-8 w-11 shrink-0 cursor-pointer items-center justify-center"
+          >
+            <MdExpandLess
+              aria-hidden
+              size={20}
+              className={`transition-transform ${isOpen ? '' : 'rotate-180'}`}
+            />
+          </button>
         </div>
       )}
       <div
+        id={bodyId}
         className={twMerge(
-          'p-4 flex-wrap overflow-x-auto text-sm',
+          'overflow-x-auto text-sm',
+          title ? 'px-3.5 pb-3.5' : 'p-3.5',
           isOpen ? 'block' : 'hidden',
         )}
       >

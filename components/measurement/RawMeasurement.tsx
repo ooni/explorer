@@ -26,7 +26,7 @@ const RawMeasurement = ({ measurementUid }: { measurementUid: string }) => {
       swrKey={rawMsmtUrl}
       fetcher={fetchJSON<object>}
       title={
-        <div className="flex flex-1 justify-between flex-col md:flex-row items-center bg-gray-200">
+        <div className="flex flex-1 justify-between flex-col md:flex-row items-center">
           <div>
             {intl.formatMessage({
               id: 'Measurement.CommonDetails.RawMeasurement.Heading',
@@ -41,7 +41,7 @@ const RawMeasurement = ({ measurementUid }: { measurementUid: string }) => {
               >
                 <button
                   type="button"
-                  className="btn btn-primary px-8 mx-4 text-sm"
+                  className="btn btn-primary-hollow mx-2 btn-sm"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {intl.formatMessage({
@@ -51,7 +51,7 @@ const RawMeasurement = ({ measurementUid }: { measurementUid: string }) => {
               </a>
               <button
                 type="button"
-                className="btn btn-primary px-8 mx-4 text-sm"
+                className="btn btn-primary-hollow mx-2 btn-sm"
                 onClick={(e) => {
                   e.stopPropagation()
                   setCollapsed(50)

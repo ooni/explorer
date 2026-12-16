@@ -24,13 +24,17 @@ import {
 import { AsnLabel, Chip, NoData, StatusMark } from './StatusMark'
 import type { CtrlGroundTruthEntry, WebObservation } from './types'
 
-const thClass = 'px-3 py-2 text-sm text-start font-semibold whitespace-nowrap'
+const thClass =
+  'px-3 py-2 text-sm text-start font-semibold whitespace-nowrap border-b border-gray-400'
 const tdClass = 'px-3 py-2 text-sm align-top'
 
 const useNumberFormat = () => {
   const intl = useIntl()
   return (n: number) => intl.formatNumber(n)
 }
+
+// Id of the targets index, linked from each target section's "Back to index"
+export const INDEX_ANCHOR_ID = 'observations-index'
 
 const UnknownHostname = () => (
   <FormattedMessage id="Measurement.Observations.UnknownHostname" />
@@ -271,6 +275,7 @@ const DnsSection = ({
 
   return (
     <DetailsBox
+      className="my-0"
       title={<FormattedMessage id="Measurement.Observations.DnsQueries" />}
     >
       <div className="grid gap-4 md:grid-cols-[1fr_minmax(220px,0.6fr)]">
@@ -282,21 +287,21 @@ const DnsSection = ({
           )}
           {group.dnsByResolver.map((rg) => (
             <div key={rg.engine + rg.resolverAddress}>
-              <div className="text-xs uppercase tracking-wide mb-1">
+              <div className="py-1.5 text-xs font-semibold uppercase tracking-[.04em] text-gray-700">
                 <FormattedMessage
                   id="Measurement.Observations.Resolver"
                   values={{
                     engine: (
-                      <span className="font-semibold text-gray-900">
+                      <>
                         {rg.engine}
                         {resolverIpLabel(rg)}
-                      </span>
+                      </>
                     ),
                   }}
                 />
               </div>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-300">
+                <table className="min-w-full border-collapse">
                   <thead>
                     <tr>
                       {multiHost && (
@@ -324,11 +329,11 @@ const DnsSection = ({
                       return (
                         <tr key={q.observation_idx} className="even:bg-gray-50">
                           {multiHost && (
-                            <td className={`${tdClass} font-mono text-xs`}>
+                            <td className={`${tdClass} font-mono`}>
                               {hostname || <UnknownHostname />}
                             </td>
                           )}
-                          <td className={`${tdClass} font-mono text-xs`}>
+                          <td className={`${tdClass} font-mono`}>
                             {q.dns_query_type ?? <NoData />}
                           </td>
                           <td className={tdClass}>
@@ -338,7 +343,7 @@ const DnsSection = ({
                               </StatusMark>
                             ) : (
                               <div className="flex flex-wrap items-center gap-1">
-                                <span className="font-mono text-xs">
+                                <span className="font-mono">
                                   {q.dns_answer ?? <NoData />}
                                 </span>
                                 <AnswerConsistencyChips
@@ -357,9 +362,7 @@ const DnsSection = ({
                               orgName={q.dns_answer_as_org_name}
                             />
                           </td>
-                          <td
-                            className={`${tdClass} text-end text-xs tabular-nums`}
-                          >
+                          <td className={`${tdClass} text-end tabular-nums`}>
                             {q.dns_t != null
                               ? `${(q.dns_t * 1000).toFixed(0)}ms`
                               : ''}
@@ -446,10 +449,11 @@ const EndpointsSection = ({ group }: { group: TargetGroup }) => {
 
   return (
     <DetailsBox
+      className="my-0"
       title={<FormattedMessage id="Measurement.Observations.Endpoints" />}
     >
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-300">
+        <table className="min-w-full border-collapse">
           <thead>
             <tr>
               <th className={thClass}>
@@ -586,10 +590,11 @@ const StandaloneHttpSection = ({ group }: { group: TargetGroup }) => {
 
   return (
     <DetailsBox
+      className="my-0"
       title={<FormattedMessage id="Measurement.Observations.StandaloneHttp" />}
     >
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-300">
+        <table className="min-w-full border-collapse">
           <thead>
             <tr>
               <th className={thClass}>
@@ -633,7 +638,7 @@ const StandaloneHttpSection = ({ group }: { group: TargetGroup }) => {
                     </StatusMark>
                   )}
                 </td>
-                <td className={`${tdClass} text-end text-xs tabular-nums`}>
+                <td className={`${tdClass} text-end tabular-nums`}>
                   {o.http_runtime != null
                     ? `${(o.http_runtime * 1000).toFixed(0)}ms`
                     : ''}
@@ -714,6 +719,7 @@ const FailurePanel = ({
 
   return (
     <DetailsBox
+      className="my-0"
       collapsed
       onOpen={() => setHasOpened(true)}
       title={<FormattedMessage id="Measurement.Observations.OverTime" />}
@@ -779,12 +785,16 @@ const FailurePanel = ({
 
 const TargetSection = ({
   group,
+  position,
+  total,
   probeASN,
   chartSince,
   chartUntil,
   isCtrlLoading,
 }: {
   group: TargetGroup
+  position: number // 1-based position among the measurement's targets
+  total: number
   probeASN: number
   chartSince: string
   chartUntil: string
@@ -801,9 +811,18 @@ const TargetSection = ({
       : null
 
   return (
-    <section id={targetAnchorId(group)} className="mt-10 scroll-mt-4">
+    <section
+      id={targetAnchorId(group)}
+      className="mt-7 flex scroll-mt-4 flex-col gap-3"
+    >
       <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5 border-t-4 border-gray-900 pt-3.5">
-        <h2 className="font-mono text-3xl leading-tight font-bold break-all">
+        <span className="text-xs font-bold uppercase tracking-[.08em] text-gray-700">
+          <FormattedMessage
+            id="Measurement.Observations.TargetPosition"
+            values={{ position, total }}
+          />
+        </span>
+        <h2 className="basis-full font-mono text-3xl leading-[1.2] font-bold break-all">
           <TargetName group={group} />
         </h2>
         <span className="text-[15px] text-gray-700">
@@ -817,17 +836,22 @@ const TargetSection = ({
             values={{ count: group.observations.length }}
           />
         </span>
+        <a href={`#${INDEX_ANCHOR_ID}`} className="ms-auto text-sm">
+          <FormattedMessage id="Measurement.Observations.BackToIndex" />
+        </a>
       </div>
-      <DnsSection group={group} isCtrlLoading={isCtrlLoading} />
-      <EndpointsSection group={group} />
-      <StandaloneHttpSection group={group} />
-      <FailurePanel
-        hostnames={group.hostnames}
-        probeASN={probeASN}
-        resolverASN={resolverASN}
-        since={chartSince}
-        until={chartUntil}
-      />
+      <div className="ms-3.5 flex flex-col gap-2.5 border-s-2 border-gray-300 ps-[18px]">
+        <DnsSection group={group} isCtrlLoading={isCtrlLoading} />
+        <EndpointsSection group={group} />
+        <StandaloneHttpSection group={group} />
+        <FailurePanel
+          hostnames={group.hostnames}
+          probeASN={probeASN}
+          resolverASN={resolverASN}
+          since={chartSince}
+          until={chartUntil}
+        />
+      </div>
     </section>
   )
 }
