@@ -1,9 +1,9 @@
 import dynamic from 'next/dynamic'
-import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { rawMeasurementUrl } from './api'
 import { LazyDetailsBox } from './DetailsBox'
+import { useIsEmbeddedView } from './EmbeddedView'
 
 const LoadingRawData = () => {
   return <FormattedMessage id="General.Loading" />
@@ -16,7 +16,7 @@ const ReactJson = dynamic(() => import('@microlink/react-json-view'), {
 
 const RawMeasurement = ({ measurementUid }: { measurementUid: string }) => {
   const intl = useIntl()
-  const isEmbeddedView = useContext(EmbeddedViewContext)
+  const isEmbeddedView = useIsEmbeddedView()
   const [collapsed, setCollapsed] = useState<number>(1)
 
   const rawMsmtUrl = rawMeasurementUrl(measurementUid)

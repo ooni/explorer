@@ -22,7 +22,13 @@ export type Measurement = {
   probeCc: string
   probeAsn: string
   verificationStatus: string | null
-  scores: { msg?: string } | null
+  scores: {
+    msg?: string
+    analysis?: {
+      whatsapp_endpoints_accessible?: boolean
+      whatsapp_web_accessible?: boolean
+    }
+  } | null
   usesObservations: boolean
   outcome: Outcome
 }

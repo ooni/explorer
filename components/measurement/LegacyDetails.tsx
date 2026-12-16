@@ -1,11 +1,11 @@
 import SpinLoader from 'components/vendor/SpinLoader'
 import { useRawMeasurement } from './hooks'
 import type { Measurement } from './measurement'
-import { legacyDetailsFor } from './nettests'
+import { nettestFor } from './nettests'
 
 const LegacyDetails = ({ measurement }: { measurement: Measurement }) => {
   const { data: rawMeasurement } = useRawMeasurement(measurement)
-  const Details = legacyDetailsFor(measurement.testName)
+  const { Details } = nettestFor(measurement.testName)
   if (!Details) return null
 
   if (!rawMeasurement) {
@@ -18,9 +18,8 @@ const LegacyDetails = ({ measurement }: { measurement: Measurement }) => {
 
   return (
     <Details
-      measurement={rawMeasurement}
-      isAnomaly={measurement.outcome.isAnomaly}
-      isFailure={measurement.outcome.isFailure}
+      outcome={measurement.outcome}
+      testKeys={rawMeasurement.test_keys ?? {}}
     />
   )
 }

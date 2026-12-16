@@ -6,9 +6,9 @@ import { useIntl } from 'react-intl'
 
 interface HeroProps {
   status: string
-  icon: React.ReactNode
-  label: string
-  info: React.ReactNode
+  icon?: React.ReactNode
+  label?: React.ReactNode
+  info?: React.ReactNode
   isPreliminary?: boolean
 }
 

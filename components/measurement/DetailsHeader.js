@@ -1,15 +1,14 @@
-import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import prettyMs from 'pretty-ms'
 import PropTypes from 'prop-types'
-import { useContext } from 'react'
 import { MdOpenInNew } from 'react-icons/md'
 import { FormattedMessage } from 'react-intl'
 import TestGroupBadge from '../Badge'
 import { getTestMetadata } from '../utils'
+import { useIsEmbeddedView } from './EmbeddedView'
 
 const DetailsHeader = ({ testName, runtime }) => {
   const metadata = getTestMetadata(testName)
-  const isEmbeddedView = useContext(EmbeddedViewContext)
+  const isEmbeddedView = useIsEmbeddedView()
 
   return (
     <div className="flex mb-8 mt-4 gap-1 flex-col md:flex-row">

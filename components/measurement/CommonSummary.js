@@ -1,7 +1,5 @@
 import Link from 'next/link'
-import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import PropTypes from 'prop-types'
-import { useContext } from 'react'
 import { MdOutlineFeedback, MdOutlineOpenInNew } from 'react-icons/md'
 import {
   PiShieldBold,
@@ -11,6 +9,7 @@ import {
 import { useIntl } from 'react-intl'
 import ConditionalWrapper from '../ConditionalWrapper'
 import Flag from '../Flag'
+import { useIsEmbeddedView } from './EmbeddedView'
 
 const ANON_CREDENTIALS_URL =
   'https://ooni.org/post/2025-announcing-ooni-new-anonymous-credential-system/'
@@ -89,7 +88,7 @@ const CommonSummary = ({
   onVerifyClick,
   isPreliminary = false,
 }) => {
-  const isEmbeddedView = useContext(EmbeddedViewContext)
+  const isEmbeddedView = useIsEmbeddedView()
   const intl = useIntl()
   const startTime = measurement_start_time
   const network = probe_asn

@@ -3,8 +3,8 @@ import CommonDetails from 'components/measurement/CommonDetails'
 import CommonSummary from 'components/measurement/CommonSummary'
 import { LazyDetailsBox } from 'components/measurement/DetailsBox'
 import DetailsHeader from 'components/measurement/DetailsHeader'
+import { EmbeddedViewContext } from 'components/measurement/EmbeddedView'
 import FeedbackBox from 'components/measurement/FeedbackBox'
-import HeadMetadata from 'components/measurement/HeadMetadata'
 import Hero from 'components/measurement/Hero'
 import {
   useMeasurementFeedback,
@@ -15,16 +15,14 @@ import {
   fetchMeasurement,
   type Measurement,
 } from 'components/measurement/measurement'
-import { getMeasurementHeroProps } from 'components/measurement/measurementHero'
-import { getMeasurementSummary } from 'components/measurement/measurementSummary'
+import { useInterpretation } from 'components/measurement/nettests'
 import ObservationsDetails from 'components/measurement/ObservationsDetails'
 import RawMeasurement from 'components/measurement/RawMeasurement'
-import SummaryText from 'components/measurement/SummaryText'
 import NotFound from 'components/NotFound'
 import type { GetServerSideProps } from 'next'
 import Head from 'next/head'
 import { colors } from 'ooni-components'
-import { createContext, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useIntl } from 'react-intl'
 import { SWRConfig } from 'swr'
 import { getLocalisedRegionName } from 'utils/i18nCountries'
@@ -43,8 +41,6 @@ const swrConfig = {
   revalidateOnFocus: false,
   shouldRetryOnError: false,
 }
-
-export const EmbeddedViewContext = createContext(false)
 
 const locales: string[] = JSON.parse(process.env.LOCALES || '["en"]')
 
@@ -115,10 +111,7 @@ const MeasurementPage = (props: Props) => {
       ) : (
         <EmbeddedViewContext.Provider value={props.isEmbeddedView}>
           <SWRConfig value={swrConfig}>
-            <MeasurementDetails
-              measurement={props.measurement}
-              isEmbeddedView={props.isEmbeddedView}
-            />
+            <MeasurementDetails measurement={props.measurement} />
           </SWRConfig>
         </EmbeddedViewContext.Provider>
       )}
@@ -126,63 +119,18 @@ const MeasurementPage = (props: Props) => {
   )
 }
 
-const MeasurementDetails = ({
-  measurement,
-  isEmbeddedView,
-}: {
-  measurement: Measurement
-  isEmbeddedView: boolean
-}) => {
+const MeasurementDetails = ({ measurement }: { measurement: Measurement }) => {
   const intl = useIntl()
   const [showModal, setShowModal] = useState(false)
   const { data: rawMeasurement } = useRawMeasurement(measurement)
   const { data: feedback, mutate: mutateFeedback } = useMeasurementFeedback(
     measurement.uid,
   )
+  const { status, icon, label, hero, summary, head } =
+    useInterpretation(measurement)
 
-  const { uid, testName, input, startTime, probeCc, probeAsn, outcome } =
-    measurement
+  const { uid, testName, startTime, probeCc, probeAsn, outcome } = measurement
   const country = getLocalisedRegionName(probeCc, intl.locale)
-  const date = new Intl.DateTimeFormat(intl.locale, {
-    dateStyle: 'long',
-    timeStyle: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(startTime))
-
-  const testContext = useMemo(
-    () => ({
-      ...measurement.outcome,
-      testName,
-      measurement: rawMeasurement,
-      scores: measurement.scores,
-      input,
-      country,
-      date,
-      probe_asn: probeAsn,
-      intl,
-      isEmbeddedView,
-    }),
-    [
-      measurement,
-      testName,
-      rawMeasurement,
-      input,
-      country,
-      date,
-      probeAsn,
-      intl,
-      isEmbeddedView,
-    ],
-  )
-  const { status, statusIcon, statusLabel, info } = useMemo(
-    () => getMeasurementHeroProps(testContext),
-    [testContext],
-  )
-  const { summaryText, headMetadata } = useMemo(
-    () => getMeasurementSummary(testContext),
-    [testContext],
-  )
-
   const color = outcome.isFailure
     ? pageColors.error
     : (pageColors[status] ?? pageColors.default)
@@ -202,21 +150,24 @@ const MeasurementDetails = ({
         hero={
           <Hero
             status={status}
-            icon={statusIcon}
-            label={statusLabel}
-            info={info}
+            icon={icon}
+            label={label}
+            info={hero}
             isPreliminary={outcome.isPreliminary}
           />
         }
         onVerifyClick={() => setShowModal(true)}
       />
-      {headMetadata && (
-        <HeadMetadata
-          content={headMetadata}
-          testName={testName}
-          country={country}
-          date={startTime}
-        />
+      {head && (
+        <Head>
+          <title>{head.title}</title>
+          <meta
+            key="og:description"
+            property="og:description"
+            content={head.description}
+          />
+          <meta name="description" content={head.description} />
+        </Head>
       )}
       {showModal && (
         <FeedbackBox
@@ -231,14 +182,13 @@ const MeasurementDetails = ({
           testName={testName}
           runtime={rawMeasurement?.test_runtime}
         />
-        {summaryText && (
-          <SummaryText
-            testName={testName}
-            network={probeAsn}
-            country={country}
-            date={startTime}
-            content={summaryText}
-          />
+        {summary && (
+          <div
+            className="my-8 text-base md:text-xl"
+            style={{ overflowWrap: 'anywhere' }}
+          >
+            {summary}
+          </div>
         )}
         {measurement.usesObservations ? (
           <ObservationsDetails measurement={measurement} />
