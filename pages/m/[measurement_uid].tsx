@@ -2,17 +2,16 @@ import { analysisUrl, fetchJSON } from 'components/measurement/api'
 import CommonDetails from 'components/measurement/CommonDetails'
 import { LazyDetailsBox } from 'components/measurement/DetailsBox'
 import { EmbeddedViewContext } from 'components/measurement/EmbeddedView'
+import { useMeasurement } from 'components/measurement/hooks'
 import LegacyDetails from 'components/measurement/LegacyDetails'
+import type { Measurement } from 'components/measurement/measurement'
 import MeasurementHeader from 'components/measurement/MeasurementHeader'
 import MeasurementSummary from 'components/measurement/MeasurementSummary'
-import {
-  fetchMeasurement,
-  type Measurement,
-} from 'components/measurement/measurement'
 import { useInterpretation } from 'components/measurement/nettests'
 import Observations from 'components/measurement/observations/Observations'
 import RawMeasurement from 'components/measurement/RawMeasurement'
 import NotFound from 'components/NotFound'
+import SpinLoader from 'components/vendor/SpinLoader'
 import type { GetServerSideProps } from 'next'
 import Head from 'next/head'
 import { useIntl } from 'react-intl'
@@ -26,10 +25,7 @@ const swrConfig = {
 
 const locales: string[] = JSON.parse(process.env.LOCALES || '["en"]')
 
-type Props =
-  | { measurement: Measurement; isEmbeddedView: boolean }
-  | { notFound: true }
-  | { error: string }
+type Props = { uid: string; isEmbeddedView: boolean } | { notFound: true }
 
 export const getServerSideProps: GetServerSideProps<Props> = async ({
   query,
@@ -37,13 +33,11 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({
   res,
   locale,
 }) => {
-  const notFound = () => {
-    res.statusCode = 404
-    return { props: { notFound: true as const } }
-  }
-
   const uid = query.measurement_uid
-  if (typeof uid !== 'string' || uid.length < 10) return notFound()
+  if (typeof uid !== 'string' || uid.length < 10) {
+    res.statusCode = 404
+    return { props: { notFound: true } }
+  }
 
   const isEmbeddedView =
     !!req.headers['enable-embedded-view'] || !!query.webview
@@ -65,14 +59,12 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({
     }
   }
 
-  try {
-    const measurement = await fetchMeasurement(uid)
-    if (!measurement) return notFound()
-    return { props: { measurement, isEmbeddedView } }
-  } catch (e) {
-    res.statusCode = 502
-    return { props: { error: (e as Error).message } }
-  }
+  return { props: { uid, isEmbeddedView } }
+}
+
+const MeasurementNotFound = () => {
+  const intl = useIntl()
+  return <NotFound title={intl.formatMessage({ id: 'Measurement.NotFound' })} />
 }
 
 const MeasurementPage = (props: Props) => {
@@ -85,20 +77,44 @@ const MeasurementPage = (props: Props) => {
         <meta name="robots" content="noindex" />
       </Head>
       {'notFound' in props ? (
-        <NotFound title={intl.formatMessage({ id: 'Measurement.NotFound' })} />
-      ) : 'error' in props ? (
-        <div className="flex-1 flex justify-center items-center bg-gray-100 border-t-[62px] border-blue-500">
-          <div className="bg-gray-100 p-4 my-6">{props.error}</div>
-        </div>
+        <MeasurementNotFound />
       ) : (
         <EmbeddedViewContext.Provider value={props.isEmbeddedView}>
           <SWRConfig value={swrConfig}>
-            <MeasurementDetails measurement={props.measurement} />
+            <LoadedMeasurement uid={props.uid} />
           </SWRConfig>
         </EmbeddedViewContext.Provider>
       )}
     </>
   )
+}
+
+const LoadedMeasurement = ({ uid }: { uid: string }) => {
+  const intl = useIntl()
+  const { data: measurement, error } = useMeasurement(uid)
+
+  if (error)
+    return (
+      <div className="flex-1 flex justify-center items-center bg-gray-100 border-t-[62px] border-blue-500">
+        <div className="bg-gray-100 p-4 my-6">{error.message}</div>
+      </div>
+    )
+
+  if (measurement === undefined)
+    return (
+      <div className="flex-1 flex justify-center items-center bg-gray-100 border-t-[62px] border-blue-500 min-h-screen">
+        <div className="flex flex-col items-center gap-4">
+          <SpinLoader />
+          <div className="text-gray-500">
+            {intl.formatMessage({ id: 'General.Loading' })}
+          </div>
+        </div>
+      </div>
+    )
+
+  if (!measurement) return <MeasurementNotFound />
+
+  return <MeasurementDetails measurement={measurement} />
 }
 
 const MeasurementDetails = ({ measurement }: { measurement: Measurement }) => {

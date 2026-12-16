@@ -63,6 +63,7 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@welldone-software/why-did-you-render": "^10.0.1",
+    "babel-plugin-react-compiler": "^1.0.0",
     "mustache": "^4.2.0",
     "postcss": "^8.5.23",
     "start-server-and-test": "^2.1.5",

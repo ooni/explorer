@@ -10,6 +10,9 @@ export const ooniApiUrl = (
   return `/api/ooni${path}${query}`
 }
 
+export const measurementMetaUrl = (measurementUid: string) =>
+  ooniApiUrl('/v1/measurement_meta', { measurement_uid: measurementUid })
+
 export const rawMeasurementUrl = (measurementUid: string) =>
   ooniApiUrl('/v1/raw_measurement', { measurement_uid: measurementUid })
 

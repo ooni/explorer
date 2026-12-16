@@ -1,4 +1,3 @@
-import { fetchJSON } from './api'
 import { usesObservations } from './nettests'
 
 export type Status = 'reachable' | 'anomaly' | 'confirmed' | 'down' | 'error'
@@ -35,7 +34,7 @@ export type Measurement = {
 
 type AnalysisResult = { blocking_type?: string | string[] | null }
 
-type MeasurementMeta = {
+export type MeasurementMeta = {
   measurement_uid?: string
   report_id: string
   test_name: string
@@ -96,9 +95,8 @@ const legacyOutcome = (meta: MeasurementMeta): Outcome => ({
   isPreliminary: false,
 })
 
-const toMeasurement = (
-  meta: MeasurementMeta & { measurement_uid: string },
-): Measurement => {
+export const toMeasurement = (meta: MeasurementMeta): Measurement | null => {
+  if (!meta.measurement_uid) return null
   const observations = usesObservations(meta.test_name)
   const probeAsn = String(meta.probe_asn)
   return {
@@ -115,18 +113,4 @@ const toMeasurement = (
     outcome:
       (observations && analysisOutcome(meta.analysis)) || legacyOutcome(meta),
   }
-}
-
-// Server side only. The API answers an unknown measurement with an empty
-// object, returned here as null.
-export const fetchMeasurement = async (
-  uid: string,
-): Promise<Measurement | null> => {
-  const meta = await fetchJSON<MeasurementMeta>(
-    `${process.env.OONI_API_ORIGIN}/api/v1/measurement_meta?${new URLSearchParams({ measurement_uid: uid })}`,
-    { signal: AbortSignal.timeout(10_000) },
-  )
-  return meta.measurement_uid
-    ? toMeasurement({ ...meta, measurement_uid: meta.measurement_uid })
-    : null
 }

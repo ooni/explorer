@@ -25,6 +25,7 @@ const SUPPORTED_LANGUAGES = [
 
 module.exports = withSentryConfig(
   {
+    reactCompiler: true,
     env: {
       LOCALES: JSON.stringify(SUPPORTED_LANGUAGES),
       DEFAULT_LOCALE: DEFAULT_LOCALE,

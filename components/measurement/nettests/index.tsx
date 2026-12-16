@@ -1,7 +1,6 @@
 import FormattedMarkdown from 'components/FormattedMarkdown'
 import { getTestMetadata } from 'components/utils'
 import Markdown from 'markdown-to-jsx'
-import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import dayjs from 'services/dayjs'
 import { getLocalisedRegionName } from 'utils/i18nCountries'
@@ -101,43 +100,41 @@ export const useInterpretation = (
   const intl = useIntl()
   const { data: raw } = useRawMeasurement(measurement)
 
-  return useMemo(() => {
-    const country = getLocalisedRegionName(measurement.probeCc, intl.locale)
-    const date = new Intl.DateTimeFormat(intl.locale, {
-      dateStyle: 'long',
-      timeStyle: 'long',
-      timeZone: 'UTC',
-    }).format(new Date(measurement.startTime))
-    const testName = getTestMetadata(measurement.testName).name
-    const context: InterpretContext = {
-      measurement,
-      testKeys: raw?.test_keys ?? {},
-      intl,
-      country,
-      date,
-      summary: (id) => (
-        <SummaryMarkdown id={id} measurement={measurement} country={country} />
-      ),
-      metadata: (id, values) =>
-        intl.formatMessage({ id }, { testName, country, date, ...values }),
-    }
+  const country = getLocalisedRegionName(measurement.probeCc, intl.locale)
+  const date = new Intl.DateTimeFormat(intl.locale, {
+    dateStyle: 'long',
+    timeStyle: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(measurement.startTime))
+  const testName = getTestMetadata(measurement.testName).name
+  const context: InterpretContext = {
+    measurement,
+    testKeys: raw?.test_keys ?? {},
+    intl,
+    country,
+    date,
+    summary: (id) => (
+      <SummaryMarkdown id={id} measurement={measurement} country={country} />
+    ),
+    metadata: (id, values) =>
+      intl.formatMessage({ id }, { testName, country, date, ...values }),
+  }
 
-    const { metadata, ...interpretation } = nettestFor(
-      measurement.testName,
-    ).interpret(context)
-    return {
-      ...interpretation,
-      status: measurement.outcome.status ?? interpretation.status,
-      hero: measurement.scores?.msg ?? interpretation.hero,
-      head: metadata
-        ? {
-            title: metadata,
-            description: intl.formatMessage(
-              { id: 'Measurement.MetaDescription' },
-              { description: metadata, formattedDate: date },
-            ),
-          }
-        : undefined,
-    }
-  }, [measurement, raw, intl])
+  const { metadata, ...interpretation } = nettestFor(
+    measurement.testName,
+  ).interpret(context)
+  return {
+    ...interpretation,
+    status: measurement.outcome.status ?? interpretation.status,
+    hero: measurement.scores?.msg ?? interpretation.hero,
+    head: metadata
+      ? {
+          title: metadata,
+          description: intl.formatMessage(
+            { id: 'Measurement.MetaDescription' },
+            { description: metadata, formattedDate: date },
+          ),
+        }
+      : undefined,
+  }
 }
