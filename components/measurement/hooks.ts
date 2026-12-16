@@ -1,0 +1,26 @@
+import { fetcher } from 'lib/api'
+import useSWR from 'swr'
+import { rawMeasurementUrl } from './api'
+import type { Measurement } from './measurement'
+import { fetchObservations } from './observations/api'
+import type { WebObservation } from './observations/types'
+import type { RawMeasurementData } from './types'
+
+export const useRawMeasurement = (measurement: Measurement) =>
+  useSWR<RawMeasurementData>(
+    measurement.usesObservations ? null : rawMeasurementUrl(measurement.uid),
+  )
+
+export const useObservations = (measurement: Measurement) =>
+  useSWR<WebObservation[]>(
+    measurement.usesObservations ? ['observations', measurement.uid] : null,
+    ([, uid]: [string, string]) => fetchObservations(uid),
+  )
+
+type Feedback = {
+  summary: Record<string, number>
+  user_feedback?: string
+}
+
+export const useMeasurementFeedback = (uid: string) =>
+  useSWR<Feedback>(`/api/_/measurement_feedback/${uid}`, fetcher)

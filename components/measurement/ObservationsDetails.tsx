@@ -3,6 +3,8 @@ import SpinLoader from 'components/vendor/SpinLoader'
 import { useMemo } from 'react'
 import { FormattedMessage } from 'react-intl'
 import useSWR from 'swr'
+import { useObservations } from './hooks'
+import type { Measurement } from './measurement'
 import { fetchCtrlGroundTruth } from './observations/api'
 import { chartWindow, ctrlWindow, groupByTarget } from './observations/derive'
 import TargetSection, {
@@ -10,16 +12,6 @@ import TargetSection, {
   TargetName,
   targetAnchorId,
 } from './observations/TargetSection'
-import type { WebObservation } from './observations/types'
-
-type ObservationsDetailsProps = {
-  observations?: WebObservation[]
-  isLoading: boolean
-  error?: Error | null
-  measurementUid: string
-  measurementStartTime: string
-  probeAsn: number | string
-}
 
 const ctrlFetcher = ([, hostnames, since, until]: [
   string,
@@ -28,14 +20,9 @@ const ctrlFetcher = ([, hostnames, since, until]: [
   string,
 ]) => fetchCtrlGroundTruth(hostnames, since, until)
 
-const ObservationsDetails = ({
-  observations,
-  isLoading,
-  error,
-  measurementUid,
-  measurementStartTime,
-  probeAsn,
-}: ObservationsDetailsProps) => {
+const ObservationsDetails = ({ measurement }: { measurement: Measurement }) => {
+  const { uid, startTime, probeAsn } = measurement
+  const { data: observations, error, isLoading } = useObservations(measurement)
   const hostnames = useMemo(
     () =>
       [
@@ -44,17 +31,13 @@ const ObservationsDetails = ({
     [observations],
   )
 
-  const ctrlRange = useMemo(
-    () => ctrlWindow(measurementUid, measurementStartTime),
-    [measurementUid, measurementStartTime],
-  )
+  const ctrlRange = useMemo(() => ctrlWindow(uid, startTime), [uid, startTime])
 
   const { data: ctrl, isLoading: isCtrlLoading } = useSWR(
     hostnames.length > 0
       ? ['observations-ctrl', hostnames, ctrlRange.since, ctrlRange.until]
       : null,
     ctrlFetcher,
-    { revalidateOnFocus: false, shouldRetryOnError: false },
   )
 
   const groups = useMemo(
@@ -62,12 +45,9 @@ const ObservationsDetails = ({
     [observations, ctrl],
   )
 
-  const chart = useMemo(
-    () => chartWindow(measurementUid, measurementStartTime),
-    [measurementUid, measurementStartTime],
-  )
+  const chart = useMemo(() => chartWindow(uid, startTime), [uid, startTime])
 
-  const probeASN = Number(String(probeAsn).replace(/^AS/, ''))
+  const probeASN = Number(probeAsn.replace(/^AS/, ''))
 
   if (isLoading)
     return (

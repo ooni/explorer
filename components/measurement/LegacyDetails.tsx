@@ -1,26 +1,14 @@
 import SpinLoader from 'components/vendor/SpinLoader'
+import { useRawMeasurement } from './hooks'
+import type { Measurement } from './measurement'
 import { legacyDetailsFor } from './nettests'
-import type { RawMeasurementData } from './types'
 
-type LegacyDetailsViewProps = {
-  testName?: string | null
-  measurement?: RawMeasurementData | null
-  isAnomaly: boolean
-  isFailure: boolean
-  isLoading: boolean
-}
-
-const LegacyDetails = ({
-  testName,
-  measurement,
-  isAnomaly,
-  isFailure,
-  isLoading,
-}: LegacyDetailsViewProps) => {
-  const Details = legacyDetailsFor(testName)
+const LegacyDetails = ({ measurement }: { measurement: Measurement }) => {
+  const { data: rawMeasurement } = useRawMeasurement(measurement)
+  const Details = legacyDetailsFor(measurement.testName)
   if (!Details) return null
 
-  if (isLoading || !measurement) {
+  if (!rawMeasurement) {
     return (
       <div className="flex justify-center my-8">
         <SpinLoader />
@@ -30,9 +18,9 @@ const LegacyDetails = ({
 
   return (
     <Details
-      measurement={measurement}
-      isAnomaly={isAnomaly}
-      isFailure={isFailure}
+      measurement={rawMeasurement}
+      isAnomaly={measurement.outcome.isAnomaly}
+      isFailure={measurement.outcome.isFailure}
     />
   )
 }

@@ -1,9 +1,8 @@
 import Link from 'next/link'
+import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import { useContext } from 'react'
 import { defineMessages, FormattedMessage } from 'react-intl'
 import { hostnameFromUrl } from 'utils'
-
-import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
 import ConditionalWrapper from '../ConditionalWrapper'
 import {
   formatBlockingReason,

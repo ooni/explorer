@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import PropTypes from 'prop-types'
 import { useContext } from 'react'
 import { MdOutlineFeedback, MdOutlineOpenInNew } from 'react-icons/md'
@@ -8,7 +9,6 @@ import {
   PiShieldWarningBold,
 } from 'react-icons/pi'
 import { useIntl } from 'react-intl'
-import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
 import ConditionalWrapper from '../ConditionalWrapper'
 import Flag from '../Flag'
 

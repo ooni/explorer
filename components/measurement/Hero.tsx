@@ -1,4 +1,4 @@
-// @ts-ignore
+// @ts-expect-error
 import { Cross, Tick } from 'ooni-components/icons'
 import { FaQuestion } from 'react-icons/fa'
 import { MdPriorityHigh, MdWarning } from 'react-icons/md'

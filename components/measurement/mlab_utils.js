@@ -1,5 +1,6 @@
 /* global require */
 const MLAB_SERVERS = require('./mlab_servers.json')
+
 import countryUtil from 'country-util'
 
 export const mlabServerDetails = (serverAddress, isNdt7) => {

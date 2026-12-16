@@ -1,9 +1,15 @@
 import { useIntl } from 'react-intl'
-import { DetailsBoxTable, type DetailsBoxTableItem } from './DetailsBox'
+import { DetailsBoxTable } from './DetailsBox'
+import {
+  useMeasurementFeedback,
+  useObservations,
+  useRawMeasurement,
+} from './hooks'
+import type { Measurement } from './measurement'
 import type { WebObservation } from './observations/types'
 import type { RawMeasurementData } from './types'
 
-export type CommonDetailsFields = {
+type CommonDetailsFields = {
   software_name?: string | null
   software_version?: string | null
   engine_name?: string | null
@@ -14,7 +20,7 @@ export type CommonDetailsFields = {
   resolver_network_name?: string | null
 }
 
-export function commonDetailsFromObservation(
+function commonDetailsFromObservation(
   o?: WebObservation | null,
 ): CommonDetailsFields {
   if (!o) return {}
@@ -30,7 +36,7 @@ export function commonDetailsFromObservation(
   }
 }
 
-export function commonDetailsFromRaw(
+function commonDetailsFromRaw(
   m?: RawMeasurementData | null,
 ): CommonDetailsFields {
   if (!m) return {}
@@ -50,19 +56,12 @@ export function commonDetailsFromRaw(
 const withVersion = (name?: string | null, version?: string | null) =>
   name && version ? `${name} (${version})` : name
 
-type CommonDetailsProps = {
-  details?: CommonDetailsFields
-  reportId?: string
-  measurementUid?: string
-  userFeedbackItems?: DetailsBoxTableItem[]
-}
+const CommonDetails = ({ measurement }: { measurement: Measurement }) => {
+  const intl = useIntl()
+  const { data: observations } = useObservations(measurement)
+  const { data: rawMeasurement } = useRawMeasurement(measurement)
+  const { data: feedback } = useMeasurementFeedback(measurement.uid)
 
-const CommonDetails = ({
-  details = {},
-  reportId,
-  measurementUid,
-  userFeedbackItems = [],
-}: CommonDetailsProps) => {
   const {
     software_name,
     software_version,
@@ -72,9 +71,10 @@ const CommonDetails = ({
     resolver_asn,
     resolver_ip,
     resolver_network_name,
-  } = details
+  } = measurement.usesObservations
+    ? commonDetailsFromObservation(observations?.[0])
+    : commonDetailsFromRaw(rawMeasurement)
 
-  const intl = useIntl()
   const label = (name: string) =>
     intl.formatMessage({ id: `Measurement.CommonDetails.Label.${name}` })
   const unavailable = intl.formatMessage({
@@ -98,12 +98,19 @@ const CommonDetails = ({
     platform && software_name && software_version && engine_name,
   )
   const detailsItems = [
-    row('MsmtID', measurementUid),
-    row('ReportID', reportId),
+    row('MsmtID', measurement.uid),
+    row('ReportID', measurement.reportId),
     row('Platform', platform),
     row('Software', withVersion(software_name, software_version)),
     row('Engine', withVersion(engine_name, engine_version)),
   ]
+
+  const feedbackItems = Object.entries(feedback?.summary ?? {}).map(
+    ([key, value]) => ({
+      label: intl.formatMessage({ id: `Measurement.Feedback.${key}` }),
+      value,
+    }),
+  )
 
   return (
     <>
@@ -113,11 +120,8 @@ const CommonDetails = ({
       {showDetails && (
         <DetailsBoxTable items={detailsItems} className="bg-gray-200" />
       )}
-      {userFeedbackItems.length > 0 && (
-        <DetailsBoxTable
-          title={label('UserFeedback')}
-          items={userFeedbackItems}
-        />
+      {feedbackItems.length > 0 && (
+        <DetailsBoxTable title={label('UserFeedback')} items={feedbackItems} />
       )}
     </>
   )

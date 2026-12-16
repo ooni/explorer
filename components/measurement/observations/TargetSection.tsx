@@ -699,7 +699,6 @@ const FailurePanel = ({
         ]
       : null,
     aggregationFetcher,
-    { revalidateOnFocus: false, shouldRetryOnError: false },
   )
 
   const presentSeries = useMemo<Series[]>(() => {

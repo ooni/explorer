@@ -1,14 +1,13 @@
+import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import prettyMs from 'pretty-ms'
 import PropTypes from 'prop-types'
+import { useContext } from 'react'
 import { MdOpenInNew } from 'react-icons/md'
 import { FormattedMessage } from 'react-intl'
+import TestGroupBadge from '../Badge'
 import { getTestMetadata } from '../utils'
 
-import { useContext } from 'react'
-import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
-import TestGroupBadge from '../Badge'
-
-const DetailsHeader = ({ testName, runtime, notice }) => {
+const DetailsHeader = ({ testName, runtime }) => {
   const metadata = getTestMetadata(testName)
   const isEmbeddedView = useContext(EmbeddedViewContext)
 
@@ -31,7 +30,6 @@ const DetailsHeader = ({ testName, runtime, notice }) => {
           </div>
         )}
       </div>
-      <div className="mx-auto">{notice}</div>
       {runtime && (
         <div className="md:text-xl">
           <FormattedMessage id="Measurement.DetailsHeader.Runtime" />:{' '}
@@ -45,7 +43,6 @@ const DetailsHeader = ({ testName, runtime, notice }) => {
 DetailsHeader.propTypes = {
   testName: PropTypes.string.isRequired,
   runtime: PropTypes.number.isRequired,
-  notice: PropTypes.any,
 }
 
 export default DetailsHeader

@@ -1,9 +1,9 @@
 import Markdown from 'markdown-to-jsx'
+import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import PropTypes from 'prop-types'
 import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 import dayjs from 'services/dayjs'
-import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
 import FormattedMarkdown from '../FormattedMarkdown'
 import { getTestMetadata } from '../utils'
 

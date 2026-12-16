@@ -10,9 +10,6 @@ export const ooniApiUrl = (
   return `/api/ooni${path}${query}`
 }
 
-export const measurementMetaUrl = (measurementUid: string) =>
-  ooniApiUrl('/v1/measurement_meta', { measurement_uid: measurementUid })
-
 export const rawMeasurementUrl = (measurementUid: string) =>
   ooniApiUrl('/v1/raw_measurement', { measurement_uid: measurementUid })
 
@@ -42,10 +39,13 @@ export class HttpError extends Error {
   }
 }
 
-export async function fetchJSON<T = unknown>(url: string): Promise<T> {
+export async function fetchJSON<T = unknown>(
+  url: string,
+  init?: RequestInit,
+): Promise<T> {
   let response: Response
   try {
-    response = await fetch(url)
+    response = await fetch(url, init)
   } catch (e) {
     throw new Error(
       `Network error: Unable to reach the server.\n${(e as Error).message}`,

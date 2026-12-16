@@ -1,7 +1,7 @@
 import SpinLoader from 'components/vendor/SpinLoader'
 import { type ReactNode, useCallback, useId, useState } from 'react'
 import { MdExpandLess } from 'react-icons/md'
-import useSWR, { type Fetcher, type Key, type SWRConfiguration } from 'swr'
+import useSWR from 'swr'
 import { twMerge } from 'tailwind-merge'
 
 type DetailsBoxProps = {
@@ -104,34 +104,21 @@ export const DetailsBoxTable = ({
   />
 )
 
-type LazyDetailsBoxProps<Data = unknown, SWRKey extends Key = Key> = {
+type LazyDetailsBoxProps<Data> = {
   title?: ReactNode
-  swrKey: SWRKey
-  fetcher: Fetcher<Data, SWRKey>
+  swrKey: string
   children: (data: Data) => ReactNode
   className?: string
-  swrOptions?: SWRConfiguration<Data, Error, Fetcher<Data, SWRKey>>
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'content' | 'children'>
 
-/**
- * Collapsed by default. Fetches via SWR only after the first expand; cached
- * data is kept when the box is closed and reopened.
- * `children` is a render function `(data) => node`.
- */
-export const LazyDetailsBox = <Data, SWRKey extends Key = Key>({
+export const LazyDetailsBox = <Data,>({
   swrKey,
-  fetcher,
-  swrOptions,
   children,
   ...rest
-}: LazyDetailsBoxProps<Data, SWRKey>) => {
+}: LazyDetailsBoxProps<Data>) => {
   const [hasOpened, setHasOpened] = useState(false)
 
-  const { data, error, isLoading } = useSWR(
-    hasOpened ? swrKey : null,
-    fetcher,
-    { revalidateOnFocus: false, shouldRetryOnError: false, ...swrOptions },
-  )
+  const { data, error, isLoading } = useSWR<Data>(hasOpened ? swrKey : null)
 
   return (
     <DetailsBox collapsed onOpen={() => setHasOpened(true)} {...rest}>

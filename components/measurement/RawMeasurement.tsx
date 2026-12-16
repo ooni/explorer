@@ -1,8 +1,8 @@
 import dynamic from 'next/dynamic'
+import { EmbeddedViewContext } from 'pages/m/[measurement_uid]'
 import { useContext, useState } from 'react'
 import { FormattedMessage, useIntl } from 'react-intl'
-import { EmbeddedViewContext } from '../../pages/m/[measurement_uid]'
-import { fetchJSON, rawMeasurementUrl } from './api'
+import { rawMeasurementUrl } from './api'
 import { LazyDetailsBox } from './DetailsBox'
 
 const LoadingRawData = () => {
@@ -22,9 +22,8 @@ const RawMeasurement = ({ measurementUid }: { measurementUid: string }) => {
   const rawMsmtUrl = rawMeasurementUrl(measurementUid)
 
   return (
-    <LazyDetailsBox
+    <LazyDetailsBox<object>
       swrKey={rawMsmtUrl}
-      fetcher={fetchJSON<object>}
       title={
         <div className="flex flex-1 justify-between flex-col md:flex-row items-center">
           <div>
