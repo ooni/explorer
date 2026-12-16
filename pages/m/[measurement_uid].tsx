@@ -1,16 +1,10 @@
 import { analysisUrl, fetchJSON } from 'components/measurement/api'
 import CommonDetails from 'components/measurement/CommonDetails'
-import CommonSummary from 'components/measurement/CommonSummary'
 import { LazyDetailsBox } from 'components/measurement/DetailsBox'
-import DetailsHeader from 'components/measurement/DetailsHeader'
 import { EmbeddedViewContext } from 'components/measurement/EmbeddedView'
-import FeedbackBox from 'components/measurement/FeedbackBox'
-import Hero from 'components/measurement/Hero'
-import {
-  useMeasurementFeedback,
-  useRawMeasurement,
-} from 'components/measurement/hooks'
 import LegacyDetails from 'components/measurement/LegacyDetails'
+import MeasurementHeader from 'components/measurement/MeasurementHeader'
+import MeasurementSummary from 'components/measurement/MeasurementSummary'
 import {
   fetchMeasurement,
   type Measurement,
@@ -21,20 +15,8 @@ import RawMeasurement from 'components/measurement/RawMeasurement'
 import NotFound from 'components/NotFound'
 import type { GetServerSideProps } from 'next'
 import Head from 'next/head'
-import { colors } from 'ooni-components'
-import { useState } from 'react'
 import { useIntl } from 'react-intl'
 import { SWRConfig } from 'swr'
-import { getLocalisedRegionName } from 'utils/i18nCountries'
-
-const pageColors: Record<string, string> = {
-  default: colors.blue['500'],
-  anomaly: colors.yellow['900'],
-  reachable: colors.green['800'],
-  error: colors.gray['600'],
-  down: colors.gray['600'],
-  confirmed: colors.red['700'],
-}
 
 const swrConfig = {
   fetcher: fetchJSON,
@@ -120,83 +102,27 @@ const MeasurementPage = (props: Props) => {
 }
 
 const MeasurementDetails = ({ measurement }: { measurement: Measurement }) => {
-  const intl = useIntl()
-  const [showModal, setShowModal] = useState(false)
-  const { data: rawMeasurement } = useRawMeasurement(measurement)
-  const { data: feedback, mutate: mutateFeedback } = useMeasurementFeedback(
-    measurement.uid,
-  )
-  const { status, icon, label, hero, summary, head } =
-    useInterpretation(measurement)
-
-  const { uid, testName, startTime, probeCc, probeAsn, outcome } = measurement
-  const country = getLocalisedRegionName(probeCc, intl.locale)
-  const color = outcome.isFailure
-    ? pageColors.error
-    : (pageColors[status] ?? pageColors.default)
-  const analysisSwrKey = analysisUrl(uid, startTime)
+  const interpretation = useInterpretation(measurement)
+  const analysisSwrKey = analysisUrl(measurement.uid, measurement.startTime)
 
   return (
     <>
-      <CommonSummary
-        measurement_start_time={startTime}
-        probe_asn={probeAsn}
-        probe_cc={probeCc}
-        networkName={rawMeasurement?.probe_network_name}
-        color={color}
-        country={country}
-        verification_status={measurement.verificationStatus}
-        isPreliminary={outcome.isPreliminary}
-        hero={
-          <Hero
-            status={status}
-            icon={icon}
-            label={label}
-            info={hero}
-            isPreliminary={outcome.isPreliminary}
-          />
-        }
-        onVerifyClick={() => setShowModal(true)}
+      <MeasurementHeader
+        measurement={measurement}
+        interpretation={interpretation}
       />
-      {head && (
-        <Head>
-          <title>{head.title}</title>
-          <meta
-            key="og:description"
-            property="og:description"
-            content={head.description}
-          />
-          <meta name="description" content={head.description} />
-        </Head>
-      )}
-      {showModal && (
-        <FeedbackBox
-          measurement_uid={uid}
-          setShowModal={setShowModal}
-          previousFeedback={feedback?.user_feedback}
-          mutateUserFeedback={mutateFeedback}
-        />
-      )}
       <div className="container">
-        <DetailsHeader
-          testName={testName}
-          runtime={rawMeasurement?.test_runtime}
+        <MeasurementSummary
+          measurement={measurement}
+          interpretation={interpretation}
         />
-        {summary && (
-          <div
-            className="my-8 text-base md:text-xl"
-            style={{ overflowWrap: 'anywhere' }}
-          >
-            {summary}
-          </div>
-        )}
         {measurement.usesObservations ? (
           <Observations measurement={measurement} />
         ) : (
           <LegacyDetails measurement={measurement} />
         )}
         <CommonDetails measurement={measurement} />
-        <RawMeasurement measurementUid={uid} />
+        <RawMeasurement measurementUid={measurement.uid} />
         {analysisSwrKey && (
           <LazyDetailsBox<{ results: unknown }>
             title="Analysis"

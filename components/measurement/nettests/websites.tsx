@@ -4,8 +4,7 @@ import { FormattedMessage } from 'react-intl'
 import { hostnameFromUrl } from 'utils'
 import { useIsEmbeddedView } from '../EmbeddedView'
 import type { Outcome } from '../measurement'
-import StatusInfo from '../StatusInfo'
-import type { Nettest } from './shared'
+import { type Nettest, StatusInfo } from './shared'
 
 const blockingReasons: Record<string, string> = {
   'http-diff':

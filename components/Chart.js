@@ -100,16 +100,14 @@ const Chart = ({ queryParams = {}, setState = null, headerOptions = {} }) => {
           {!!chartData?.size && <MATLink query={queryParams} />}
         </>
         {error && (
-          <DetailsBox
-            content={
-              <details>
-                <summary>
-                  <span>Error: {error.message}</span>
-                </summary>
-                <pre>{JSON.stringify(error, null, 2)}</pre>
-              </details>
-            }
-          />
+          <DetailsBox>
+            <details>
+              <summary>
+                <span>Error: {error.message}</span>
+              </summary>
+              <pre>{JSON.stringify(error, null, 2)}</pre>
+            </details>
+          </DetailsBox>
         )}
       </div>
     </MATContextProvider>

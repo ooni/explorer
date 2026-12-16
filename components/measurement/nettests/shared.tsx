@@ -88,3 +88,25 @@ export const byOutcome = ({
       : fromMessages(context, 'reachable', reachable, { heroIsLabel })
   },
 })
+
+// Hero content: a large title and, optionally, the reason below it
+export const StatusInfo = ({
+  title,
+  message,
+}: {
+  title: ReactNode
+  message?: string
+}) => (
+  <div className="flex flex-col">
+    <div className="text-center text-2xl md:text-3xl break-words">
+      {' '}
+      {title}{' '}
+    </div>
+    {message && (
+      <div className="text-center text-lg font-bold mt-3 whitespace-pre">
+        {' '}
+        {message}{' '}
+      </div>
+    )}
+  </div>
+)

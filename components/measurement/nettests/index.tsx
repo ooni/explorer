@@ -89,7 +89,7 @@ const SummaryMarkdown = ({
   )
 }
 
-type PageInterpretation = Omit<Interpretation, 'metadata'> & {
+export type PageInterpretation = Omit<Interpretation, 'metadata'> & {
   head?: { title: string; description: string }
 }
 

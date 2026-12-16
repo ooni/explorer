@@ -1,7 +1,6 @@
 import { FormattedMessage } from 'react-intl'
 import type { Measurement } from '../measurement'
-import StatusInfo from '../StatusInfo'
-import { byOutcome, fromMessages, type Nettest } from './shared'
+import { byOutcome, fromMessages, type Nettest, StatusInfo } from './shared'
 
 const whatsappSummary = ({ outcome, scores }: Measurement) => {
   const { whatsapp_endpoints_accessible, whatsapp_web_accessible } =

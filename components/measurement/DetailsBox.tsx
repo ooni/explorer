@@ -1,78 +1,55 @@
 import SpinLoader from 'components/vendor/SpinLoader'
-import { type ReactNode, useCallback, useId, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { MdExpandLess } from 'react-icons/md'
 import useSWR from 'swr'
 import { twMerge } from 'tailwind-merge'
 
 type DetailsBoxProps = {
+  // Without a title the box is always open
   title?: ReactNode
-  content?: ReactNode
   collapsed?: boolean
-  children?: ReactNode
-  className?: string
   onOpen?: () => void
-} & Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  'title' | 'content' | 'children' | 'onOpen'
->
+  className?: string
+  children?: ReactNode
+}
 
 export const DetailsBox = ({
   title,
-  content,
   collapsed = false,
-  children,
-  className,
   onOpen,
-  ...rest
+  className,
+  children,
 }: DetailsBoxProps) => {
-  const [isOpen, setIsOpen] = useState(!collapsed)
-  const bodyId = useId()
+  const boxClass = twMerge(
+    'rounded border border-gray-300 w-full my-8',
+    className,
+  )
 
-  const onToggle = useCallback(() => {
-    if (!isOpen) onOpen?.()
-    setIsOpen(!isOpen)
-  }, [isOpen, onOpen])
+  if (!title)
+    return (
+      <div className={boxClass}>
+        <div className="overflow-x-auto text-sm p-3.5">{children}</div>
+      </div>
+    )
 
   return (
-    <div
-      className={twMerge(
-        'rounded border border-gray-300 w-full my-8',
-        className,
-      )}
-      {...rest}
+    <details
+      open={!collapsed}
+      onToggle={(e) => e.currentTarget.open && onOpen?.()}
+      className={twMerge('group/box', boxClass)}
     >
-      {title && (
-        <div
-          className="flex items-center gap-2.5 px-3.5 py-2.5 text-base font-semibold cursor-pointer"
-          onClick={onToggle}
-        >
-          {title}
-          <button
-            type="button"
-            aria-expanded={isOpen}
-            aria-controls={bodyId}
-            aria-label={typeof title === 'string' ? title : undefined}
-            className="ms-auto flex h-8 w-11 shrink-0 cursor-pointer items-center justify-center"
-          >
-            <MdExpandLess
-              aria-hidden
-              size={20}
-              className={`transition-transform ${isOpen ? '' : 'rotate-180'}`}
-            />
-          </button>
-        </div>
-      )}
-      <div
-        id={bodyId}
-        className={twMerge(
-          'overflow-x-auto text-sm',
-          title ? 'px-3.5 pb-3.5' : 'p-3.5',
-          isOpen ? 'block' : 'hidden',
-        )}
-      >
-        {content || children}
-      </div>
-    </div>
+      <summary className="flex items-center gap-2.5 px-3.5 py-2.5 text-base font-semibold cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        {title}
+        <span className="ms-auto flex h-8 w-11 shrink-0 items-center justify-center">
+          <MdExpandLess
+            aria-hidden
+            size={20}
+            className="transition-transform rotate-180 group-open/box:rotate-0"
+          />
+        </span>
+      </summary>
+      <div className="overflow-x-auto text-sm px-3.5 pb-3.5">{children}</div>
+    </details>
   )
 }
 
@@ -81,47 +58,40 @@ export type DetailsBoxTableItem = {
   value?: ReactNode
 }
 
-type DetailsBoxTableProps = {
-  title?: ReactNode
-  items: DetailsBoxTableItem[]
-  className?: string
-}
-
 export const DetailsBoxTable = ({
   title,
   items,
   className,
-}: DetailsBoxTableProps) => (
-  <DetailsBox
-    title={title}
-    className={className}
-    content={items.map((item, index) => (
-      <div className="flex flex-wrap" key={index}>
+}: {
+  title?: ReactNode
+  items: DetailsBoxTableItem[]
+  className?: string
+}) => (
+  <DetailsBox title={title} className={className}>
+    {items.map((item) => (
+      <div className="flex flex-wrap" key={item.label}>
         <div className="md:w-1/4 font-bold pe-4">{item.label}</div>
         <div className="md:w-3/4 wrap-break-word">{item.value}</div>
       </div>
     ))}
-  />
+  </DetailsBox>
 )
 
-type LazyDetailsBoxProps<Data> = {
-  title?: ReactNode
-  swrKey: string
-  children: (data: Data) => ReactNode
-  className?: string
-} & Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'content' | 'children'>
-
+// Collapsed at first; `swrKey` is only fetched once it is opened
 export const LazyDetailsBox = <Data,>({
+  title,
   swrKey,
   children,
-  ...rest
-}: LazyDetailsBoxProps<Data>) => {
+}: {
+  title: ReactNode
+  swrKey: string
+  children: (data: Data) => ReactNode
+}) => {
   const [hasOpened, setHasOpened] = useState(false)
-
   const { data, error, isLoading } = useSWR<Data>(hasOpened ? swrKey : null)
 
   return (
-    <DetailsBox collapsed onOpen={() => setHasOpened(true)} {...rest}>
+    <DetailsBox title={title} collapsed onOpen={() => setHasOpened(true)}>
       {isLoading && (
         <div className="flex justify-center py-4">
           <SpinLoader />
