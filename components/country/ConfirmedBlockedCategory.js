@@ -82,16 +82,14 @@ const ConfirmedBlockedCategory = () => {
         </div>
       )}
       {error && (
-        <DetailsBox
-          content={
-            <details>
-              <summary>
-                <span>Error: {error.message}</span>
-              </summary>
-              <pre>{JSON.stringify(error, null, 2)}</pre>
-            </details>
-          }
-        />
+        <DetailsBox>
+          <details>
+            <summary>
+              <span>Error: {error.message}</span>
+            </summary>
+            <pre>{JSON.stringify(error, null, 2)}</pre>
+          </details>
+        </DetailsBox>
       )}
     </div>
   )

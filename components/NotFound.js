@@ -11,8 +11,9 @@ const NotFound = ({ title }) => {
           <Image
             src="/static/images/OONI_404.svg"
             alt="404"
-            height={200}
+            height={202}
             width={200}
+            loading="eager"
             unoptimized
           />
           <div>
