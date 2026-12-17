@@ -137,7 +137,6 @@ export const vanillaTor = byOutcome({
   ),
 })
 
-// Psiphon reports a failure as an anomaly, not as an error
 export const psiphon: Nettest = {
   interpret: (context) => {
     const { failure, bootstrap_time } = context.testKeys as BootstrapTestKeys

@@ -48,7 +48,7 @@ module.exports = withSentryConfig(
       return [
         {
           source: '/api/ooni/v1/:path*',
-          destination: 'https://api.dev.ooni.io/api/v1/:path*',
+          destination: `https://api.ooni.org/api/v1/:path*`,
         },
       ]
     },
