@@ -1,4 +1,3 @@
-// The parts of a raw measurement (/api/v1/raw_measurement) the page reads
 export type RawMeasurementData = {
   software_name?: string | null
   software_version?: string | null

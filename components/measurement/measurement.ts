@@ -3,7 +3,6 @@ import { usesObservations } from './nettests'
 export type Status = 'reachable' | 'anomaly' | 'confirmed' | 'down' | 'error'
 
 export type Outcome = {
-  // From the pipeline analysis; null when the test's own fields decide
   status: Status | null
   blockingType: string | null
   isConfirmed: boolean
@@ -65,8 +64,6 @@ const analysisStatuses: Record<string, Status> = {
   error: 'error',
 }
 
-// The fastpath analysis is replaced by the final one once the pipeline has
-// run; until then analysis_ready is false and the result is preliminary
 const analysisOutcome = (
   analysis: MeasurementMeta['analysis'],
 ): Outcome | null => {

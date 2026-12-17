@@ -38,9 +38,6 @@ const messages = {
   },
 }
 
-// Measurements without a pipeline analysis can only be told apart by their
-// flags; the ones that are none of these failed to be measured
-// See: https://github.com/ooni/explorer/issues/426#issuecomment-612094244
 const websiteStatus = ({
   status,
   isFailure,

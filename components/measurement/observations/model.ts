@@ -5,7 +5,6 @@ import type {
   WebObservation,
 } from './types'
 
-// Annotations the control (or the observation itself) adds to an IP
 export type ChipKind =
   | 'inControlDns'
   | 'notInControlDns'
@@ -131,8 +130,6 @@ const answerChips = (
   return ['notInControlDns']
 }
 
-// The control entry for an endpoint: same hostname, then same ip:port,
-// relaxing to the same ip
 const endpointCtrl = (ctrl: CtrlGroundTruthEntry[], o: WebObservation) => {
   const pool = o.hostname ? ctrl.filter((c) => c.hostname === o.hostname) : ctrl
   return (
@@ -166,7 +163,6 @@ const controlResolution = (
     probeAnswersInControl: [...probeAnswers].filter((ip) =>
       answers.some((c) => c.ip === ip),
     ).length,
-    // IPs the probe also got come first
     answers: answers
       .map((entry) => ({ entry, seenByProbe: probeAnswers.has(entry.ip) }))
       .sort(

@@ -6,14 +6,11 @@ export type HeroStatus = Status | 'default'
 
 export type InterpretContext = {
   measurement: Measurement
-  // From the raw measurement: legacy tests only, and empty until it has loaded
   testKeys: Record<string, unknown>
   intl: IntlShape
   country: string
   date: string
-  // The test's summary paragraph, a markdown message
   summary: (id: string) => ReactNode
-  // The page's title and description, a message given testName, country and date
   metadata: (
     id: string,
     values?: Record<string, string | null | undefined>,
@@ -23,7 +20,6 @@ export type InterpretContext = {
 export type Interpretation = {
   status: HeroStatus
   icon?: ReactNode
-  // Replaces the status' own label
   label?: ReactNode
   hero?: ReactNode
   summary?: ReactNode
@@ -38,7 +34,6 @@ export type DetailsProps = {
 export type Nettest = {
   usesObservations?: boolean
   interpret: (context: InterpretContext) => Interpretation
-  // Shown below the summary, once the raw measurement has loaded
   Details?: ComponentType<DetailsProps>
 }
 
@@ -59,7 +54,6 @@ export const fromMessages = (
   }
 }
 
-// For tests that show one fixed set of messages per outcome
 export const byOutcome = ({
   usesObservations,
   heroIsLabel,
@@ -89,7 +83,6 @@ export const byOutcome = ({
   },
 })
 
-// Hero content: a large title and, optionally, the reason below it
 export const StatusInfo = ({
   title,
   message,

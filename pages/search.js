@@ -67,7 +67,6 @@ const queryToParams = ({ query }) => {
   return params
 }
 
-// The API returns absolute next_url links; route them through our proxy
 const toProxyUrl = (nextUrl) =>
   nextUrl?.replace(/^https?:\/\/[^/]+\/api\/v1/, '/api/ooni/v1')
 

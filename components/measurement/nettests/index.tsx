@@ -92,8 +92,6 @@ export type PageInterpretation = Omit<Interpretation, 'metadata'> & {
   head?: { title: string; description: string }
 }
 
-// What the page shows for the measurement's test. The pipeline analysis, when
-// there is one, decides the status, and a scores message replaces the hero.
 export const useInterpretation = (
   measurement: Measurement,
 ): PageInterpretation => {

@@ -5,9 +5,6 @@ import type {
   WebObservation,
 } from './types'
 
-// A report may bundle several measurements, so rows are filtered down to the
-// requested measurement client-side as well. A 404 means the measurement has
-// no observations, the same as an empty result.
 export async function fetchObservations(
   measurementUid: string,
 ): Promise<WebObservation[]> {
@@ -46,11 +43,8 @@ export async function fetchCtrlGroundTruth(
 }
 
 export interface AggregationParams {
-  // A target can span several hostnames; the per-day buckets sum across them
   hostnames: string[]
   probeASN: number
-  // When set the aggregation is restricted to observations whose resolver_asn
-  // matches; when undefined every resolver is included.
   resolverASN?: number
   since: string
   until: string

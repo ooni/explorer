@@ -10,7 +10,6 @@ import { fetchObservations } from './observations/api'
 import type { WebObservation } from './observations/types'
 import type { RawMeasurementData } from './types'
 
-// `data` is null when the measurement does not exist
 export const useMeasurement = (uid: string) =>
   useSWR(measurementMetaUrl(uid), async (url) =>
     toMeasurement(await fetchJSON<MeasurementMeta>(url)),

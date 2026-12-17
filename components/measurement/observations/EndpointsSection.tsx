@@ -32,7 +32,6 @@ const Bytes = ({ bytes }: { bytes: number }) => {
   )
 }
 
-// How many control measurements of the endpoint succeeded and failed
 const ControlCounts = ({
   success,
   failure,

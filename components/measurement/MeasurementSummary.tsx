@@ -9,7 +9,6 @@ import { useRawMeasurement } from './hooks'
 import type { Measurement } from './measurement'
 import type { PageInterpretation } from './nettests'
 
-// The test's name and runtime, its summary paragraph and the page's metadata
 const MeasurementSummary = ({
   measurement,
   interpretation: { summary, head },

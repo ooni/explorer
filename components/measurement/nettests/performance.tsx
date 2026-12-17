@@ -115,8 +115,6 @@ export const dash: Nettest = {
   },
 }
 
-// NDT is reported differently for ndt4/5 and for ndt7.
-// See https://github.com/ooni/explorer/issues/452
 const readNdt = (testKeys: NdtTestKeys) => {
   const isNdt7 = testKeys.protocol === 7
   const summary = (isNdt7 ? testKeys.summary : testKeys.simple) ?? {}
