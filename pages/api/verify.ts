@@ -1,8 +1,11 @@
 import { checkBotId } from 'botid/server'
-import { BOTID_CHECK_LEVEL, type BotVerdict } from 'lib/botid'
 import type { NextApiRequest, NextApiResponse } from 'next'
 
-type ResponseData = { verdict: BotVerdict } | { error: string }
+export type BotVerdict = 'human' | 'bot' | 'verified-bot' | 'error'
+
+type ResponseData =
+  | { verdict: BotVerdict; verifiedBotName?: string }
+  | { error: string }
 
 type BotIdResult = Awaited<ReturnType<typeof checkBotId>>
 
@@ -12,14 +15,6 @@ const toVerdict = (result: BotIdResult): BotVerdict => {
   return 'human'
 }
 
-// Reports whether Vercel BotID considers the caller a bot. Pages call this
-// before requesting data from the OONI API (see hooks/useBotVerification.ts).
-//
-// BOTID_MODE controls what happens to bots:
-//   - unset / "monitor": the verdict is logged and returned, nobody is blocked
-//   - "enforce": bots get a 403, which the client treats as "do not load data"
-//
-// A failing check never blocks anyone: it is reported as `error` with a 200.
 const verifyHandler = async (
   req: NextApiRequest,
   res: NextApiResponse<ResponseData>,
@@ -36,12 +31,7 @@ const verifyHandler = async (
   let result: BotIdResult
   try {
     result = await checkBotId({
-      advancedOptions: {
-        // The Pages Router has no request context for botid to read from
-        // outside of Vercel, so the headers are passed explicitly.
-        headers: req.headers,
-        checkLevel: BOTID_CHECK_LEVEL,
-      },
+      advancedOptions: { headers: req.headers },
     })
   } catch (e) {
     console.error('[botid] verification failed', e)
@@ -49,24 +39,14 @@ const verifyHandler = async (
   }
 
   const verdict = toVerdict(result)
+  const verifiedBotName =
+    'verifiedBotName' in result ? result.verifiedBotName : undefined
 
-  if (verdict !== 'human') {
-    console.log(
-      JSON.stringify({
-        event: 'botid-verdict',
-        verdict,
-        verifiedBotName:
-          'verifiedBotName' in result ? result.verifiedBotName : undefined,
-        mode,
-      }),
-    )
+  if (mode === 'enforce' && verdict !== 'human') {
+    return res.status(403).json({ verdict, verifiedBotName })
   }
 
-  if (mode === 'enforce' && result.isBot) {
-    return res.status(403).json({ verdict })
-  }
-
-  return res.status(200).json({ verdict })
+  return res.status(200).json({ verdict, verifiedBotName })
 }
 
 export default verifyHandler

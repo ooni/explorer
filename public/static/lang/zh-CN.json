@@ -704,5 +704,9 @@
   "Home.ExploreBar.Type.country": "国家/地区",
   "Home.ExploreBar.Type.network": "网络",
   "Home.ExploreBar.Type.domain": "域名",
-  "Home.ExploreBar.Type.theme": "主题"
+  "Home.ExploreBar.Type.theme": "主题",
+  "Tests.TLSMiddlebox.Name": "TLS 中间盒测试",
+  "Search.Blocked.Heading": "搜索结果未加载",
+  "Search.Blocked.Description": "此请求似乎是自动的，因此搜索没有运行。请重新加载页面以重试。",
+  "MAT.Form.TimeGrainOption.year": "年"
 }

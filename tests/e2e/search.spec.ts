@@ -1,7 +1,7 @@
+import { expect, test } from '@playwright/test'
 import dayjs from '../../services/dayjs'
-import { test, expect } from '@playwright/test'
-import { mockApi } from './helpers/mockApi'
 import { prepareForScreenshot } from './helpers'
+import { mockApi } from './helpers/mockApi'
 
 // Match the date range used in tests/e2e/fixtures/search/ so CI does not depend
 // on the app's rolling default (last 30 days through tomorrow).
@@ -78,10 +78,10 @@ test.describe('Search Page Tests', () => {
     await page.getByTestId('country-filter').selectOption('Italy')
     await page.getByTestId('asn-filter').fill('12345')
 
-    // Click in the since date filter and select range from first to last day of the previous month
+    // The picker opens on the month of the until date; select the whole month before it
     await page.locator('#since-filter').click()
 
-    // Click previous month button (react-day-picker v9: aria-label "Go to the Previous Month")
+    // Click previous month button (react-day-picker aria-label: "Go to the Previous Month")
     await page.getByRole('button', { name: /previous month/i }).click()
 
     // Click first and last day buttons
@@ -93,14 +93,14 @@ test.describe('Search Page Tests', () => {
     await page.locator('#apply-range').click()
 
     const sinceFilter = page.locator('#since-filter')
-    const firstOfPreviousMonth = dayjs()
+    const firstOfPreviousMonth = dayjs(FIXTURE_UNTIL)
       .subtract(1, 'month')
       .startOf('month')
       .format('YYYY-MM-DD')
     await expect(sinceFilter).toHaveValue(firstOfPreviousMonth)
 
     const untilFilter = page.locator('#until-filter')
-    const lastOfPreviousMonth = dayjs()
+    const lastOfPreviousMonth = dayjs(FIXTURE_UNTIL)
       .subtract(1, 'month')
       .endOf('month')
       .format('YYYY-MM-DD')

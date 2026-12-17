@@ -1,4 +1,4 @@
-import { addDays, parse, sub } from 'date-fns'
+import { addDays, isValid, min, parse, sub } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { useIntl } from 'react-intl'
@@ -21,15 +21,21 @@ import zhHant from 'date-fns/locale/zh-HK'
 
 import { getDirection } from 'components/withIntl'
 
+const parseDate = (value) => {
+  const date = parse(value ?? '', 'yyyy-MM-dd', new Date())
+  return isValid(date) ? date : undefined
+}
+
 const Footer = ({ handleRangeSelect, range, close }) => {
   const intl = useIntl()
 
   return (
     <div className="flex justify-end gap-1 mb-2 me-2">
       <button
-        className="btn btn-primary"
+        className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
         type="button"
         id="apply-range"
+        disabled={!range?.from || !range?.to}
         onClick={(e) => {
           e.preventDefault()
           handleRangeSelect(range)
@@ -128,9 +134,13 @@ const DateRangePicker = ({
     </button>
   ))
   const [range, setRange] = useState({
-    from: parse(initialRange.from, 'yyyy-MM-dd', new Date()),
-    to: parse(initialRange.to, 'yyyy-MM-dd', new Date()),
+    from: parseDate(initialRange.from),
+    to: parseDate(initialRange.to),
   })
+
+  const [defaultMonth] = useState(() =>
+    min([range.to ?? range.from ?? new Date(), new Date()]),
+  )
 
   const onSelect = (range) => {
     setRange(range)
@@ -146,8 +156,9 @@ const DateRangePicker = ({
           locale={dateFnsLocale}
           mode="range"
           resetOnSelect={true}
+          defaultMonth={defaultMonth}
           endMonth={tomorrow}
-          hidden={[{ after: tomorrow }]}
+          disabled={{ after: tomorrow }}
           selected={range}
           onSelect={onSelect}
           classNames={{
@@ -156,23 +167,25 @@ const DateRangePicker = ({
             months: 'relative px-2 mb-4 mt-2',
             caption_label: 'text-xl px-1',
             button_previous:
-              'inline-flex justify-center items-center absolute top-0 left-0 w-10 h-10 rounded-full text-gray-600 hover:bg-gray-100',
+              'inline-flex justify-center items-center absolute top-0 start-0 w-10 h-10 rounded-full text-gray-600 hover:bg-gray-100 aria-disabled:opacity-25 aria-disabled:pointer-events-none',
             button_next:
-              'inline-flex justify-center items-center absolute top-0 right-0 w-10 h-10 rounded-full text-gray-600 hover:bg-gray-100',
+              'inline-flex justify-center items-center absolute top-0 end-0 w-10 h-10 rounded-full text-gray-600 hover:bg-gray-100 aria-disabled:opacity-25 aria-disabled:pointer-events-none',
+            chevron: 'fill-current rtl:rotate-180',
             month_grid: 'border-collapse border-spacing-0',
             weekday: 'w-10 h-10 uppercase align-middle text-center',
             day: 'w-10 h-10 align-middle text-center border-0 px-0',
             day_button:
-              'rounded-full w-10 h-10 transition-colors focus:outline-none focus-visible:ring focus-visible:ring-blue-300 focus-visible:ring-opacity-50 [.day-selected_&]:hover:bg-blue-500 hover:bg-blue-100',
-            selected: 'day-selected text-white bg-blue-500',
+              'rounded-full w-10 h-10 transition-colors focus:outline-none focus-visible:ring-3 focus-visible:ring-blue-300/50 enabled:hover:bg-blue-100 disabled:cursor-not-allowed',
+            // Color the button too, so a lone start date is shown as a circle
+            selected: 'text-white [&>button]:!bg-blue-500',
             today: 'font-bold',
-            disabled:
-              'opacity-25 hover:bg-white active:bg-white active:text-gray-800',
-            outside: 'enabled:opacity-50',
-            range_middle: 'rounded-none',
-            range_end: 'rounded-l-none rounded-r-full',
-            range_start: 'rounded-r-none rounded-l-full',
-            hidden: 'hidden',
+            disabled: 'opacity-25',
+            // A single day is both start and end, so these must combine to a circle
+            range_start: 'bg-blue-500 rounded-s-full',
+            range_middle: 'bg-blue-500',
+            range_end: 'bg-blue-500 rounded-e-full',
+            // Keep blank cells in the table, otherwise days shift to wrong weekdays
+            hidden: 'invisible',
           }}
           footer={
             <Footer
