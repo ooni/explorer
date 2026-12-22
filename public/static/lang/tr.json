@@ -706,5 +706,6 @@
   "Home.ExploreBar.Type.domain": "Etki alanı",
   "Home.ExploreBar.Type.theme": "Tema",
   "MAT.Form.TimeGrainOption.year": "Yıl",
-  "Tests.TLSMiddlebox.Name": "TLS Orta Katman Testi"
+  "Tests.TLSMiddlebox.Name": "TLS Orta Katman Testi",
+  "Search.Blocked.Description": "Bu istek otomatik gibi görünüyordu, bu yüzden arama yapılmadı. Yeniden denemek için sayfayı yeniden yükleyin."
 }
