@@ -1,160 +1,104 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
-import { MdExpandLess } from 'react-icons/md'
-import useSWR, { type Fetcher, type Key, type SWRConfiguration } from 'swr'
-import { twMerge } from 'tailwind-merge'
 import SpinLoader from 'components/vendor/SpinLoader'
+import { type ReactNode, useState } from 'react'
+import { MdExpandLess } from 'react-icons/md'
+import useSWR from 'swr'
+import { twMerge } from 'tailwind-merge'
 
 type DetailsBoxProps = {
+  // Without a title the box is always open
   title?: ReactNode
-  content?: ReactNode
   collapsed?: boolean
-  children?: ReactNode
+  onOpen?: () => void
   className?: string
-} & Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'content' | 'children'>
+  children?: ReactNode
+}
 
 export const DetailsBox = ({
   title,
-  content,
   collapsed = false,
-  children,
+  onOpen,
   className,
-  ...rest
+  children,
 }: DetailsBoxProps) => {
-  const [isOpen, setIsOpen] = useState(!collapsed)
+  const boxClass = twMerge(
+    'rounded border border-gray-300 w-full my-8',
+    className,
+  )
 
-  const onToggle = useCallback(() => {
-    setIsOpen(!isOpen)
-  }, [isOpen])
+  if (!title)
+    return (
+      <div className={boxClass}>
+        <div className="overflow-x-auto text-sm p-3.5">{children}</div>
+      </div>
+    )
 
   return (
-    <div
-      className={twMerge('border-2 border-gray-200 w-full my-8', className)}
-      {...rest}
+    <details
+      open={!collapsed}
+      onToggle={(e) => e.currentTarget.open && onOpen?.()}
+      className={twMerge('group/box', boxClass)}
     >
-      {title && (
-        <div
-          className="flex justify-between font-bold text-lg cursor-pointer px-4 py-2 bg-gray-200 items-center"
-          onClick={onToggle}
-        >
-          {title}
+      <summary className="flex items-center gap-2.5 px-3.5 py-2.5 text-base font-semibold cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        {title}
+        <span className="ms-auto flex h-8 w-11 shrink-0 items-center justify-center">
           <MdExpandLess
-            className={`cursor-pointer bg-white rounded-[50%] transition-transform ${isOpen ? 'rotate-0' : 'rotate-180'}`}
-            size={36}
+            aria-hidden
+            size={20}
+            className="transition-transform rotate-180 group-open/box:rotate-0"
           />
-        </div>
-      )}
-      <div
-        className={twMerge(
-          'p-4 flex-wrap overflow-x-auto text-sm',
-          isOpen ? 'block' : 'hidden',
-        )}
-      >
-        {content || children}
-      </div>
-    </div>
+        </span>
+      </summary>
+      <div className="overflow-x-auto text-sm px-3.5 pb-3.5">{children}</div>
+    </details>
   )
 }
 
-type DetailsBoxTableItem = {
+export type DetailsBoxTableItem = {
   label: string
   value?: ReactNode
-}
-
-type DetailsBoxTableProps = {
-  title?: ReactNode
-  items: DetailsBoxTableItem[]
-  className?: string
 }
 
 export const DetailsBoxTable = ({
   title,
   items,
   className,
-}: DetailsBoxTableProps) => (
-  <DetailsBox
-    title={title}
-    className={className}
-    content={items.map((item, index) => (
-      <div className="flex flex-wrap" key={index}>
+}: {
+  title?: ReactNode
+  items: DetailsBoxTableItem[]
+  className?: string
+}) => (
+  <DetailsBox title={title} className={className}>
+    {items.map((item) => (
+      <div className="flex flex-wrap" key={item.label}>
         <div className="md:w-1/4 font-bold pe-4">{item.label}</div>
         <div className="md:w-3/4 wrap-break-word">{item.value}</div>
       </div>
     ))}
-  />
+  </DetailsBox>
 )
 
-type LazyDetailsBoxProps<Data = unknown, SWRKey extends Key = Key> = {
-  title?: ReactNode
-  swrKey: SWRKey
-  fetcher: Fetcher<Data, SWRKey>
-  children: (data: Data) => ReactNode
-  className?: string
-  swrOptions?: SWRConfiguration<Data, Error, Fetcher<Data, SWRKey>>
-} & Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'content' | 'children'>
-
-/**
- * Collapsed by default. Fetches via SWR only after the first expand; cached
- * data is kept when the box is closed and reopened.
- * `children` is a render function `(data) => node`.
- */
-export const LazyDetailsBox = <Data, SWRKey extends Key = Key>({
+// Collapsed at first; `swrKey` is only fetched once it is opened
+export const LazyDetailsBox = <Data,>({
   title,
   swrKey,
-  fetcher,
-  className,
-  swrOptions,
   children,
-  ...rest
-}: LazyDetailsBoxProps<Data, SWRKey>) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const hasOpenedRef = useRef(false)
-
-  const { data, error, isLoading } = useSWR(
-    hasOpenedRef.current ? swrKey : null,
-    fetcher,
-    {
-      revalidateOnFocus: false,
-      shouldRetryOnError: false,
-      ...swrOptions,
-    },
-  )
-
-  const onToggle = useCallback(() => {
-    hasOpenedRef.current = true
-    setIsOpen((open) => !open)
-  }, [])
+}: {
+  title: ReactNode
+  swrKey: string
+  children: (data: Data) => ReactNode
+}) => {
+  const [hasOpened, setHasOpened] = useState(false)
+  const { data, error, isLoading } = useSWR<Data>(hasOpened ? swrKey : null)
 
   return (
-    <div
-      className={twMerge('border-2 border-gray-200 w-full my-8', className)}
-      {...rest}
-    >
-      {title && (
-        <div
-          className="flex justify-between font-bold text-lg cursor-pointer px-4 py-2 bg-gray-200 items-center"
-          onClick={onToggle}
-        >
-          {title}
-          <MdExpandLess
-            className={`cursor-pointer bg-white rounded-[50%] transition-transform ${isOpen ? 'rotate-0' : 'rotate-180'}`}
-            size={36}
-          />
+    <DetailsBox title={title} collapsed onOpen={() => setHasOpened(true)}>
+      {isLoading && (
+        <div className="flex justify-center py-4">
+          <SpinLoader />
         </div>
       )}
-      <div
-        className={twMerge(
-          'p-4 flex-wrap overflow-x-auto text-sm',
-          isOpen ? 'block' : 'hidden',
-        )}
-      >
-        {isLoading && (
-          <div className="flex justify-center py-4">
-            <SpinLoader />
-          </div>
-        )}
-        {error && <div>{error.message || 'Failed to load content'}</div>}
-        {!isLoading && !error && data != null && children(data)}
-      </div>
-    </div>
+      {error && <div>{error.message || 'Failed to load content'}</div>}
+      {!isLoading && !error && data != null && children(data)}
+    </DetailsBox>
   )
 }

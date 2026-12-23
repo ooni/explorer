@@ -1,5 +1,6 @@
 /* global require */
 const MLAB_SERVERS = require('./mlab_servers.json')
+
 import countryUtil from 'country-util'
 
 export const mlabServerDetails = (serverAddress, isNdt7) => {
@@ -8,10 +9,9 @@ export const mlabServerDetails = (serverAddress, isNdt7) => {
     : serverAddress.split('.')[3]
 
   const server = MLAB_SERVERS.find((node) => node.site === serverNode)
-  if (server) {
-    server.countryName = countryUtil.territoryNames[server.country]
-  }
-  return server || null
+  return server
+    ? { ...server, countryName: countryUtil.territoryNames[server.country] }
+    : null
 }
 
 export const mlabServerToName = (serverAddress) => {
