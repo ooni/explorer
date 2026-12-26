@@ -1,8 +1,9 @@
 import useStateMachine from '@cassiozen/usestatemachine'
 import LoginForm from 'components/login/LoginForm'
 import SpinLoader from 'components/vendor/SpinLoader'
+import useUser from 'hooks/useUser'
 import { submitFeedback } from 'lib/api'
-import { RadioButton, RadioGroup, colors } from 'ooni-components'
+import { colors, RadioButton, RadioGroup } from 'ooni-components'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { GrClose } from 'react-icons/gr'
@@ -39,13 +40,13 @@ const blockedValues = [
 const radioLevels = ['firstLevelRadio', 'secondLevelRadio', 'thirdLevelRadio']
 
 const FeedbackBox = ({
-  user,
   measurement_uid,
   setShowModal,
   previousFeedback,
   mutateUserFeedback,
 }) => {
   const intl = useIntl()
+  const { user } = useUser()
   const [error, setError] = useState(null)
 
   const redirectTo = typeof window !== 'undefined' && window.location.href
