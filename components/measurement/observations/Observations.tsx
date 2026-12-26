@@ -59,7 +59,7 @@ const TargetSection = ({
       id={target.anchorId}
       className="mt-7 flex scroll-mt-4 flex-col gap-3"
     >
-      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5 border-t-4 border-gray-900 pt-3.5">
+      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5 border-t-4 border-blue-500 pt-3.5">
         <span className="text-xs font-bold uppercase tracking-[.08em] text-gray-700">
           <FormattedMessage
             id="Measurement.Observations.TargetPosition"

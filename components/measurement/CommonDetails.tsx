@@ -52,7 +52,6 @@ function commonDetailsFromRaw(
   }
 }
 
-// "name (version)", or just the name when there is no version
 const withVersion = (name?: string | null, version?: string | null) =>
   name && version ? `${name} (${version})` : name
 
@@ -75,35 +74,26 @@ const CommonDetails = ({ measurement }: { measurement: Measurement }) => {
     ? commonDetailsFromObservation(observations?.[0])
     : commonDetailsFromRaw(rawMeasurement)
 
-  const label = (name: string) =>
-    intl.formatMessage({ id: `Measurement.CommonDetails.Label.${name}` })
-  const unavailable = intl.formatMessage({
-    id: 'Measurement.CommonDetails.Value.Unavailable',
-  })
-  const row = (name: string, value?: string | number | null) => ({
-    label: label(name),
-    value: value || unavailable,
-  })
-
-  const showResolver = Boolean(
-    resolver_asn || resolver_ip || resolver_network_name,
-  )
-  const resolverItems = [
-    row('ResolverASN', resolver_asn),
-    row('ResolverIP', resolver_ip),
-    row('ResolverNetworkName', resolver_network_name),
-  ]
-
-  const showDetails = Boolean(
-    platform && software_name && software_version && engine_name,
-  )
-  const detailsItems = [
-    row('MsmtID', measurement.uid),
-    row('ReportID', measurement.reportId),
-    row('Platform', platform),
-    row('Software', withVersion(software_name, software_version)),
-    row('Engine', withVersion(engine_name, engine_version)),
-  ]
+  const probeMetadata = [
+    ['Platform', platform],
+    ['Software', withVersion(software_name, software_version)],
+    ['Engine', withVersion(engine_name, engine_version)],
+    ['ResolverASN', resolver_asn],
+    ['ResolverIP', resolver_ip],
+    ['ResolverNetworkName', resolver_network_name],
+  ] as const
+  const showMetadata = probeMetadata.some(([, value]) => value)
+  const metadataItems = [
+    ['MsmtID', measurement.uid] as const,
+    ...probeMetadata,
+  ].map(([name, value]) => ({
+    label: intl.formatMessage({
+      id: `Measurement.CommonDetails.Label.${name}`,
+    }),
+    value:
+      value ||
+      intl.formatMessage({ id: 'Measurement.CommonDetails.Value.Unavailable' }),
+  }))
 
   const feedbackItems = Object.entries(feedback?.summary ?? {}).map(
     ([key, value]) => ({
@@ -114,14 +104,21 @@ const CommonDetails = ({ measurement }: { measurement: Measurement }) => {
 
   return (
     <>
-      {showResolver && (
-        <DetailsBoxTable title={label('Resolver')} items={resolverItems} />
-      )}
-      {showDetails && (
-        <DetailsBoxTable items={detailsItems} className="bg-gray-200" />
+      {showMetadata && (
+        <DetailsBoxTable
+          title={intl.formatMessage({
+            id: 'Measurement.CommonDetails.Label.ProbeMetadata',
+          })}
+          items={metadataItems}
+        />
       )}
       {feedbackItems.length > 0 && (
-        <DetailsBoxTable title={label('UserFeedback')} items={feedbackItems} />
+        <DetailsBoxTable
+          title={intl.formatMessage({
+            id: 'Measurement.CommonDetails.Label.UserFeedback',
+          })}
+          items={feedbackItems}
+        />
       )}
     </>
   )
